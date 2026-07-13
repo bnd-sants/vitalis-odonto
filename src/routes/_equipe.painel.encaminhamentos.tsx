@@ -32,7 +32,7 @@ import {
 import { cn } from "@/lib/utils";
 import { municipio } from "@/config/municipio";
 import { useStore } from "@/data/store";
-import type { Triagem } from "@/data/types";
+import type { Triagem, Faixa } from "@/data/types";
 
 export const Route = createFileRoute("/_equipe/painel/encaminhamentos")({
   head: () => ({ meta: [{ title: "Encaminhamentos. Vitalis Belém" }] }),
