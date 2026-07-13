@@ -30,7 +30,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useVitalisStore } from "@/data/store";
-import { veterinarios } from "@/data/medicos";
+import { medicos } from "@/data/medicos";
 import { municipio, nomeEspecialidade, especialidadesAtivas } from "@/config/municipio";
 import type { Agendamento, StatusAgendamento } from "@/data/types";
 
@@ -85,7 +85,7 @@ function AgendaPage() {
 
   const vetsFiltrados = useMemo(
     () =>
-      veterinarios.filter(
+      medicos.filter(
         (v) =>
           (unidadeF === "todas" || v.unidadeId === unidadeF) &&
           (especF === "todas" || v.especialidadeId === especF) &&
@@ -207,7 +207,7 @@ function AgendaPage() {
             <SelectTrigger><SelectValue placeholder="Profissional" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="todos">Todos os profissionais</SelectItem>
-              {veterinarios.map((v) => (
+              {medicos.map((v) => (
                 <SelectItem key={v.id} value={v.id}>{v.nome}</SelectItem>
               ))}
             </SelectContent>
@@ -448,7 +448,7 @@ function SlotRow({
   onNovo,
 }: {
   slot: string;
-  vets: typeof veterinarios;
+  vets: typeof medicos;
   ags: Agendamento[];
   onAbrir: (a: Agendamento) => void;
   onNovo: (vetId?: string, horario?: string) => void;
@@ -528,7 +528,7 @@ function NovoAgendamentoDialog({
       setErro("Preencha tutor, animal, profissional e horário.");
       return;
     }
-    const v = veterinarios.find((x) => x.id === vetId)!;
+    const v = medicos.find((x) => x.id === vetId)!;
     onCriar({
       especialidadeId: v.especialidadeId,
       especialidadeNome: nomeEspecialidade(v.especialidadeId),
@@ -562,7 +562,7 @@ function NovoAgendamentoDialog({
             <Select value={vetId} onValueChange={setVetId}>
               <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
               <SelectContent>
-                {veterinarios.map((v) => (
+                {medicos.map((v) => (
                   <SelectItem key={v.id} value={v.id}>{v.nome} · {nomeEspecialidade(v.especialidadeId)}</SelectItem>
                 ))}
               </SelectContent>

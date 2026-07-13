@@ -7,7 +7,7 @@ import type {
   RegistroEvolucaoSOAP, Internacao, StatusInternacao,
 } from "@/data/types";
 
-import { veterinarios } from "@/data/medicos";
+import { medicos } from "@/data/medicos";
 import { nomeEspecialidade } from "@/config/municipio";
 
 export type { Papel } from "@/data/types";
@@ -92,7 +92,7 @@ const seedAgs: Agendamento[] = [
   { vet: "med-cl", h: "11:00", tutor: "Henrique Sales", paciente: "Henrique Sales", st: "confirmado" },
   { vet: "med-jp", h: "14:00", tutor: "Cláudia Bezerra", paciente: "Sra. Cláudia Bezerra", st: "pendente" },
 ].map((s, i) => {
-  const v = veterinarios.find((x) => x.id === s.vet)!;
+  const v = medicos.find((x) => x.id === s.vet)!;
   return {
     id: `ag-seed-${i}`,
     protocolo: gerarProtocoloAgendamento(),

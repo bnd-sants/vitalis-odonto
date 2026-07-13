@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search, Filter, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { veterinarios } from "@/data/medicos";
+import { medicos } from "@/data/medicos";
 import { municipio } from "@/config/municipio";
 
 export const Route = createFileRoute("/_equipe/painel/medicos")({
@@ -43,7 +43,7 @@ function Veterinarios() {
 
   const linhas = useMemo(
     () =>
-      veterinarios.map((v) => {
+      medicos.map((v) => {
         const d = disponibilidade[v.id] ?? { status: "disponivel" as StatusVet, pacientes: 0, vaga: "Agora" };
         const esp = municipio.especialidades.find((e) => e.id === v.especialidadeId)?.nome ?? v.especialidadeId;
         return { ...v, ...d, esp };
