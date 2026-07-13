@@ -65,22 +65,22 @@ export function EquipeShell() {
     { to: "/painel/estoque", label: "Logística e Estoque", Icon: Package, sectionBefore: "Logística" },
   ];
 
-  const itemsVeterinario: Item[] = [
-    { to: "/painel", label: "Painel do Veterinário", Icon: LayoutGrid },
+  const itemsMedico: Item[] = [
+    { to: "/painel", label: "Painel do Médico", Icon: LayoutGrid },
     { to: "/painel/aguardando", label: "Pacientes Aguardando", Icon: Users, badge: () => pendentes > 0 ? <Badge count={pendentes} /> : null },
     { to: "/painel/em-atendimento", label: "Pacientes em Atendimento", Icon: UserSquare2 },
     { to: "/painel/ficha/$id", label: "Prontuários", Icon: FileText, params: { id: "novo" } },
     { to: "/painel/exames", label: "Solicitações de Exames", Icon: FlaskConical },
     { to: "/painel/encaminhamentos", label: "Encaminhamentos", Icon: GitBranchPlus },
     { to: "/painel/validacao", label: "Validação Clínica", Icon: ShieldCheck },
-    { to: "/painel/agenda", label: "Agenda do Veterinário", Icon: CalendarDays },
+    { to: "/painel/agenda", label: "Agenda do Médico", Icon: CalendarDays },
     { to: "/painel/laboratorio", label: "Laboratório Clínico", Icon: Beaker },
     { to: "/painel/imagem", label: "Diagnóstico por Imagem", Icon: ScanLine },
     { to: "/painel/unidade-movel", label: "Unidade Móvel", Icon: ClipboardList },
     { to: "/painel/estoque", label: "Logística e Estoque", Icon: Package, sectionBefore: "Logística" },
   ];
 
-  const items = papel === "medico" ? itemsVeterinario : itemsRecepcao;
+  const items = papel === "medico" ? itemsMedico : itemsRecepcao;
   const podeNovoAtendimento = papel === "medico";
 
 
@@ -186,7 +186,7 @@ export function EquipeShell() {
             <Search className="h-4 w-4" />
             <input
               type="text"
-              placeholder="Pesquisar pacientes, tutores, exames..."
+              placeholder="Pesquisar pacientes, responsáveis, exames..."
               className="w-full border-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
             />
           </div>
