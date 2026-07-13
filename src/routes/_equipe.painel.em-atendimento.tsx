@@ -119,7 +119,7 @@ function EmAtendimento() {
           </thead>
           <tbody className="divide-y divide-border text-sm">
             {pacientes.map((p) => {
-              const Icone = p."outro";
+              const Icone = User;
               return (
                 <tr key={p.nome} className="hover:bg-muted/30">
                   <td className="px-4 py-3">

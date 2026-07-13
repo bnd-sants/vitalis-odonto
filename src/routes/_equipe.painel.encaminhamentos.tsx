@@ -262,7 +262,7 @@ function Encaminhamentos() {
                 </tr>
               ) : (
                 filtrada.map((e) => {
-                  const Icone = e."outro";
+                  const Icone = User;
                   const origem = municipio.unidades.find(
                     (u) => u.id === e.origemId,
                   );
