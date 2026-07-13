@@ -37,7 +37,7 @@ function Aguardando() {
       <ul className="mt-5 space-y-3">
         {fila.map((t) => {
           const urg = t.status === "urgencia" || t.prioridade === "alta";
-          const Icone = t.animal."outro";
+          const Icone = User;
           return (
             <li key={t.id}>
               <Link
