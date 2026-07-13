@@ -61,7 +61,7 @@ export function EquipeShell() {
     { to: "/painel/em-atendimento", label: "Em Atendimento", Icon: UserSquare2 },
     { to: "/painel/agenda", label: "Agendamentos", Icon: CalendarDays },
     { to: "/painel/internacoes", label: "Internações", Icon: Bed },
-    { to: "/painel/veterinarios", label: "Veterinários", Icon: Stethoscope },
+    { to: "/painel/medicos", label: "Médicos", Icon: Stethoscope },
     { to: "/painel/estoque", label: "Logística e Estoque", Icon: Package, sectionBefore: "Logística" },
   ];
 

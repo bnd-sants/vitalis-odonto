@@ -55,7 +55,7 @@ function PainelRecepcao() {
     { to: "/painel/em-atendimento", titulo: "Em Atendimento", desc: "Acompanhar o fluxo atual", Icon: UserSquare2, badge: "8" },
     { to: "/painel/agenda", titulo: "Agendamentos", desc: "Gestão da agenda e retornos", Icon: CalendarDays },
     { to: "/painel/internacoes", titulo: "Internações", desc: "Leitos ativos e ocupação", Icon: Bed },
-    { to: "/painel/veterinarios", titulo: "Veterinários", desc: "Disponibilidade operacional", Icon: Stethoscope, badge: "5 ativos" },
+    { to: "/painel/medicos", titulo: "Médicos", desc: "Disponibilidade operacional", Icon: Stethoscope, badge: "5 ativos" },
   ] as const;
 
   return (

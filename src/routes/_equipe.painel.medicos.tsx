@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search, Filter, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { veterinarios } from "@/data/veterinarios";
+import { veterinarios } from "@/data/medicos";
 import { municipio } from "@/config/municipio";
 
 export const Route = createFileRoute("/_equipe/painel/medicos")({
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/_equipe/painel/medicos")({
 type StatusVet = "disponivel" | "atendimento" | "pausa";
 
 // Disponibilidade operacional do dia, ancorada nos profissionais da base única
-// em src/data/veterinarios.ts para manter consistência com a Agenda e a Triagem.
+// em src/data/medicos.ts para manter consistência com a Agenda e a Triagem.
 const disponibilidade: Record<string, { status: StatusVet; pacientes: number; vaga: string }> = {
   "vet-rs": { status: "disponivel", pacientes: 0, vaga: "Agora" },
   "vet-am": { status: "atendimento", pacientes: 2, vaga: "10:45" },

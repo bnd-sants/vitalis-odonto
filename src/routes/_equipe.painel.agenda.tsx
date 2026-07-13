@@ -30,7 +30,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useVitalisStore } from "@/data/store";
-import { veterinarios } from "@/data/veterinarios";
+import { veterinarios } from "@/data/medicos";
 import { municipio, nomeEspecialidade, especialidadesAtivas } from "@/config/municipio";
 import type { Agendamento, StatusAgendamento } from "@/data/types";
 

@@ -7,7 +7,7 @@ import type {
   RegistroEvolucaoSOAP, Internacao, StatusInternacao,
 } from "@/data/types";
 
-import { veterinarios } from "@/data/veterinarios";
+import { veterinarios } from "@/data/medicos";
 import { nomeEspecialidade } from "@/config/municipio";
 
 export type { Papel } from "@/data/types";
