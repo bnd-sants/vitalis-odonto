@@ -9,27 +9,134 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TutorRouteImport } from './routes/_tutor'
+import { Route as TutorIndexRouteImport } from './routes/_tutor.index'
+import { Route as TutorUnidadesRouteImport } from './routes/_tutor.unidades'
+import { Route as TutorInformacoesRouteImport } from './routes/_tutor.informacoes'
+import { Route as TutorIdentificacaoRouteImport } from './routes/_tutor.identificacao'
 
-export interface FileRoutesByFullPath {}
-export interface FileRoutesByTo {}
+const TutorRoute = TutorRouteImport.update({
+  id: '/_tutor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TutorIndexRoute = TutorIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => TutorRoute,
+} as any)
+const TutorUnidadesRoute = TutorUnidadesRouteImport.update({
+  id: '/unidades',
+  path: '/unidades',
+  getParentRoute: () => TutorRoute,
+} as any)
+const TutorInformacoesRoute = TutorInformacoesRouteImport.update({
+  id: '/informacoes',
+  path: '/informacoes',
+  getParentRoute: () => TutorRoute,
+} as any)
+const TutorIdentificacaoRoute = TutorIdentificacaoRouteImport.update({
+  id: '/identificacao',
+  path: '/identificacao',
+  getParentRoute: () => TutorRoute,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof TutorIndexRoute
+  '/identificacao': typeof TutorIdentificacaoRoute
+  '/informacoes': typeof TutorInformacoesRoute
+  '/unidades': typeof TutorUnidadesRoute
+}
+export interface FileRoutesByTo {
+  '/identificacao': typeof TutorIdentificacaoRoute
+  '/informacoes': typeof TutorInformacoesRoute
+  '/unidades': typeof TutorUnidadesRoute
+  '/': typeof TutorIndexRoute
+}
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/_tutor': typeof TutorRouteWithChildren
+  '/_tutor/identificacao': typeof TutorIdentificacaoRoute
+  '/_tutor/informacoes': typeof TutorInformacoesRoute
+  '/_tutor/unidades': typeof TutorUnidadesRoute
+  '/_tutor/': typeof TutorIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: never
+  fullPaths: '/' | '/identificacao' | '/informacoes' | '/unidades'
   fileRoutesByTo: FileRoutesByTo
-  to: never
-  id: '__root__'
+  to: '/identificacao' | '/informacoes' | '/unidades' | '/'
+  id:
+    | '__root__'
+    | '/_tutor'
+    | '/_tutor/identificacao'
+    | '/_tutor/informacoes'
+    | '/_tutor/unidades'
+    | '/_tutor/'
   fileRoutesById: FileRoutesById
 }
-export interface RootRouteChildren {}
-
-declare module '@tanstack/react-router' {
-  interface FileRoutesByPath {}
+export interface RootRouteChildren {
+  TutorRoute: typeof TutorRouteWithChildren
 }
 
-const rootRouteChildren: RootRouteChildren = {}
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/_tutor': {
+      id: '/_tutor'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof TutorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_tutor/': {
+      id: '/_tutor/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof TutorIndexRouteImport
+      parentRoute: typeof TutorRoute
+    }
+    '/_tutor/unidades': {
+      id: '/_tutor/unidades'
+      path: '/unidades'
+      fullPath: '/unidades'
+      preLoaderRoute: typeof TutorUnidadesRouteImport
+      parentRoute: typeof TutorRoute
+    }
+    '/_tutor/informacoes': {
+      id: '/_tutor/informacoes'
+      path: '/informacoes'
+      fullPath: '/informacoes'
+      preLoaderRoute: typeof TutorInformacoesRouteImport
+      parentRoute: typeof TutorRoute
+    }
+    '/_tutor/identificacao': {
+      id: '/_tutor/identificacao'
+      path: '/identificacao'
+      fullPath: '/identificacao'
+      preLoaderRoute: typeof TutorIdentificacaoRouteImport
+      parentRoute: typeof TutorRoute
+    }
+  }
+}
+
+interface TutorRouteChildren {
+  TutorIdentificacaoRoute: typeof TutorIdentificacaoRoute
+  TutorInformacoesRoute: typeof TutorInformacoesRoute
+  TutorUnidadesRoute: typeof TutorUnidadesRoute
+  TutorIndexRoute: typeof TutorIndexRoute
+}
+
+const TutorRouteChildren: TutorRouteChildren = {
+  TutorIdentificacaoRoute: TutorIdentificacaoRoute,
+  TutorInformacoesRoute: TutorInformacoesRoute,
+  TutorUnidadesRoute: TutorUnidadesRoute,
+  TutorIndexRoute: TutorIndexRoute,
+}
+
+const TutorRouteWithChildren = TutorRoute._addFileChildren(TutorRouteChildren)
+
+const rootRouteChildren: RootRouteChildren = {
+  TutorRoute: TutorRouteWithChildren,
+}
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
