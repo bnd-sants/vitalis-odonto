@@ -60,7 +60,7 @@ function Admin() {
           <h1 className="font-display text-3xl font-semibold tracking-tight text-text-strong md:text-4xl">
             Centro de Comando
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">Diretoria · Hospital Veterinário Municipal · {data}</p>
+          <p className="mt-1 text-sm text-muted-foreground">Diretoria · Hospital Médico Municipal · {data}</p>
         </div>
         <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
           <p className="inline-flex items-center gap-2 text-sm font-semibold text-success-700">

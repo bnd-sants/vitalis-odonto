@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useVitalisStore } from "@/data/store";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Clock, AlertTriangle, PawPrint, Cat, ChevronRight } from "lucide-react";
+import { Search, Clock, AlertTriangle, User, ChevronRight } from "lucide-react";
 import { tempoEsperaTexto } from "@/lib/triagem";
 import { nomeEspecialidade } from "@/config/municipio";
 import { cn } from "@/lib/utils";
@@ -28,16 +28,16 @@ function Aguardando() {
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[240px]">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-9" placeholder="Buscar paciente ou tutor..." />
+          <Input className="pl-9" placeholder="Buscar paciente ou responsável..." />
         </div>
-        <Button variant="outline" size="sm">Todas espécies</Button>
+        <Button variant="outline" size="sm">Todas faixas etárias</Button>
         <Button variant="outline" size="sm">Todas prioridades</Button>
       </div>
 
       <ul className="mt-5 space-y-3">
         {fila.map((t) => {
           const urg = t.status === "urgencia" || t.prioridade === "alta";
-          const Icone = t.animal.especie === "crianca" ? Cat : PawPrint;
+          const Icone = User;
           return (
             <li key={t.id}>
               <Link

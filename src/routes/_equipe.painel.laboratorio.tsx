@@ -12,7 +12,7 @@ import {
   Send,
   Clock,
   User2,
-  PawPrint,
+  User,
   Stethoscope,
   AlertTriangle,
 } from "lucide-react";
@@ -348,7 +348,7 @@ function Laboratorio() {
               <Input
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
-                placeholder="Buscar paciente, exame ou tutor..."
+                placeholder="Buscar paciente, exame ou responsável..."
                 className="pl-9"
               />
             </div>
@@ -410,7 +410,7 @@ function Laboratorio() {
                           {prioPill(s.prioridade)}
                         </div>
                         <p className="mt-0.5 truncate text-xs text-slate-500">
-                          {s.especie}{s.raca ? ` · ${s.raca}` : ""} · Tutor: {s.tutorNome || "—"}
+                          {s.especie}{s.raca ? ` · ${s.raca}` : ""} · Responsável: {s.tutorNome || "—"}
                         </p>
                         <p className="mt-1 truncate text-xs font-medium text-slate-700">{s.exameLabel}</p>
                         <div className="mt-2 flex items-center justify-between">
@@ -448,13 +448,13 @@ function Laboratorio() {
                     </h2>
                     <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-500">
                       <span className="inline-flex items-center gap-1">
-                        <PawPrint className="h-3.5 w-3.5" />
+                        <User className="h-3.5 w-3.5" />
                         {selecionado.especie}{selecionado.raca ? ` · ${selecionado.raca}` : ""}
                       </span>
                       <span>Peso: {selecionado.peso}</span>
                       <span className="inline-flex items-center gap-1">
                         <User2 className="h-3.5 w-3.5" />
-                        Tutor: {selecionado.tutorNome || "—"}
+                        Responsável: {selecionado.tutorNome || "—"}
                       </span>
                       {selecionado.protocolo && (
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] text-slate-700">
@@ -522,7 +522,7 @@ function Laboratorio() {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-display text-lg font-semibold text-slate-900">Laudo laboratorial</h3>
-                  <p className="text-xs text-slate-500">Editor para conclusão e liberação ao veterinário.</p>
+                  <p className="text-xs text-slate-500">Editor para conclusão e liberação ao médico.</p>
                 </div>
                 <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 ring-1 ring-blue-100">
                   Editor
@@ -576,7 +576,7 @@ function Laboratorio() {
                   <Button
                     onClick={() => {
                       finalizarLaudo();
-                      toast.success("Liberado para veterinário");
+                      toast.success("Liberado para médico");
                     }}
                     className="bg-emerald-600 hover:bg-emerald-700"
                   >

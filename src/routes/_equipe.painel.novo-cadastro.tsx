@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import {
   UserCircle2,
-  PawPrint,
+  User,
   ClipboardList,
   Stethoscope,
   Syringe,
@@ -46,8 +46,8 @@ export const Route = createFileRoute("/_equipe/painel/novo-cadastro")({
 });
 
 const STEPS = [
-  { n: 1, label: "Tutor" },
-  { n: 2, label: "Animal" },
+  { n: 1, label: "Responsável" },
+  { n: 2, label: "Paciente" },
   { n: 3, label: "Motivo da visita" },
   { n: 4, label: "Triagem" },
   { n: 5, label: "Concluir" },
@@ -79,7 +79,7 @@ function NovoCadastroPage() {
   const navigate = useNavigate();
   const adicionarTriagem = useStore((s) => s.adicionarTriagem);
 
-  // Tutor
+  // Responsável
   const [nomeTutor, setNomeTutor] = useState("");
   const [cpfTutor, setCpfTutor] = useState("");
   const [nascTutor, setNascTutor] = useState("");
@@ -96,7 +96,7 @@ function NovoCadastroPage() {
   const [residenteMunicipio, setResidenteMunicipio] = useState<"sim" | "nao" | "">("");
   const [comprovanteResidencia, setComprovanteResidencia] = useState<string | null>(null);
 
-  // Animal
+  // Paciente
   const [nomeAnimal, setNomeAnimal] = useState("");
   const [especieAnimal, setEspecieAnimal] = useState<Faixa | "">("");
   const [racaAnimal, setRacaAnimal] = useState("");
@@ -128,7 +128,7 @@ function NovoCadastroPage() {
 
   const handleSalvar = () => {
     if (!nomeTutor.trim() || !nomeAnimal.trim()) {
-      toast.error("Preencha ao menos o nome do tutor e do animal.");
+      toast.error("Preencha ao menos o nome do responsável e do paciente.");
       return;
     }
     setSalvando(true);
@@ -180,7 +180,7 @@ function NovoCadastroPage() {
         <div>
           <h1 className="text-2xl font-semibold text-text-strong">Cadastro Presencial</h1>
           <p className="text-sm text-muted-foreground">
-            Cadastro de tutor e animal realizado na recepção
+            Cadastro de responsável e paciente realizado na recepção
           </p>
         </div>
         <Stepper current={1} />
@@ -189,14 +189,14 @@ function NovoCadastroPage() {
       {/* Grid */}
       <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-5">
         <div className="flex flex-col gap-5 lg:col-span-3">
-          {/* Bloco 1 - Tutor */}
+          {/* Bloco 1 - Responsável */}
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
                 <span className="grid h-7 w-7 place-items-center rounded-md bg-primary-50 text-primary">
                   <UserCircle2 className="h-4 w-4" />
                 </span>
-                1. Dados do Tutor
+                1. Dados do Responsável
               </CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -233,7 +233,7 @@ function NovoCadastroPage() {
                 <Label className="text-xs font-semibold uppercase tracking-wider text-text-soft">
                   Validação de munícipe
                 </Label>
-                <p className="text-sm text-text-strong">Tutor reside no município?</p>
+                <p className="text-sm text-text-strong">Responsável reside no município?</p>
                 <RadioGroup
                   value={residenteMunicipio}
                   onValueChange={(v) => setResidenteMunicipio(v as "sim" | "nao")}
@@ -275,7 +275,7 @@ function NovoCadastroPage() {
                     <AlertTriangle className="h-4 w-4" />
                     <AlertTitle>Atendimento restrito</AlertTitle>
                     <AlertDescription>
-                      O atendimento de animais de outros municípios é estritamente proibido por lei
+                      O atendimento de pacientes de outros municípios é estritamente proibido por lei
                       municipal, exceto em casos de Risco de Morte (Classificação Vermelha).
                     </AlertDescription>
                   </Alert>
@@ -283,25 +283,25 @@ function NovoCadastroPage() {
               </div>
 
               <Field label="Observações" className="md:col-span-2">
-                <Textarea rows={3} value={obsTutor} onChange={(e) => setObsTutor(e.target.value)} placeholder="Observações adicionais sobre o tutor" />
+                <Textarea rows={3} value={obsTutor} onChange={(e) => setObsTutor(e.target.value)} placeholder="Observações adicionais sobre o responsável" />
               </Field>
             </CardContent>
           </Card>
 
-          {/* Bloco 2 - Animal */}
+          {/* Bloco 2 - Paciente */}
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
                 <span className="grid h-7 w-7 place-items-center rounded-md bg-primary-50 text-primary">
-                  <PawPrint className="h-4 w-4" />
+                  <User className="h-4 w-4" />
                 </span>
-                2. Dados do Animal
+                2. Dados do Paciente
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                <Field label="Nome do animal"><Input value={nomeAnimal} onChange={(e) => setNomeAnimal(e.target.value)} placeholder="Ex: Rex" /></Field>
-                <Field label="Espécie">
+                <Field label="Nome do paciente"><Input value={nomeAnimal} onChange={(e) => setNomeAnimal(e.target.value)} placeholder="Ex: Rex" /></Field>
+                <Field label="Faixa etária">
                   <Select value={especieAnimal} onValueChange={(v) => setEspecieAnimal(v as Faixa)}>
                     <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
                     <SelectContent>
@@ -364,15 +364,15 @@ function NovoCadastroPage() {
                 </Field>
               </div>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto]">
-                <Field label="Tutor responsável">
+                <Field label="Responsável responsável">
                   <Select defaultValue="atual">
-                    <SelectTrigger><SelectValue placeholder="Selecione o tutor" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Selecione o responsável" /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="atual">Tutor cadastrado acima</SelectItem>
+                      <SelectItem value="atual">Responsável cadastrado acima</SelectItem>
                     </SelectContent>
                   </Select>
                 </Field>
-                <Field label="Foto do animal (opcional)">
+                <Field label="Foto do paciente (opcional)">
                   <div className="flex items-center gap-2">
                     {foto && (
                       <img src={foto} alt="" className="h-10 w-14 rounded-md object-cover" />

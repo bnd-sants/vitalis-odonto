@@ -49,7 +49,7 @@ export const Route = createFileRoute("/_equipe/painel/validacao/$id")({
         Caso não encontrado
       </p>
       <p className="mt-1 text-sm text-muted-foreground">
-        Esta triagem pode ter sido removida ou já validada por outro veterinário.
+        Esta triagem pode ter sido removida ou já validada por outro médico.
       </p>
     </Card>
   ),
@@ -88,7 +88,7 @@ function Detalhe() {
   const executarDecisao = (acao: "confirmar" | "redirecionar" | "urgencia") => {
 
     if (jaDecidido) {
-      toast.error("Este caso já foi assumido por outro veterinário.");
+      toast.error("Este caso já foi assumido por outro médico.");
       return;
     }
     const especialidadeFinal: EspecialidadeId | "urgencia" =
@@ -120,7 +120,7 @@ function Detalhe() {
 
   const decidirCaso = (acao: "confirmar" | "redirecionar" | "urgencia") => {
     if (jaDecidido) {
-      toast.error("Este caso já foi assumido por outro veterinário.");
+      toast.error("Este caso já foi assumido por outro médico.");
       return;
     }
     if (acao === "confirmar") {
@@ -486,5 +486,5 @@ function resumirObservacao(texto: string, sintomas: string[]): string {
     .slice(0, 4)
     .join(", ");
   if (!nomes) return texto;
-  return `Quadro com ${nomes.toLowerCase()}. Relato do tutor: ${texto.length > 140 ? texto.slice(0, 140) + "..." : texto}`;
+  return `Quadro com ${nomes.toLowerCase()}. Relato do responsável: ${texto.length > 140 ? texto.slice(0, 140) + "..." : texto}`;
 }

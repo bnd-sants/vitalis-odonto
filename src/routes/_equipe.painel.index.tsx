@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_equipe/painel/")({
   head: () => ({
     meta: [
       { title: "Painel. Vitalis Belém" },
-      { name: "description", content: "Painel clínico da rede Vitalis: recepção, triagens, internações e exames do Hospital Veterinário Público Municipal de Belém." },
+      { name: "description", content: "Painel clínico da rede Vitalis: recepção, triagens, internações e exames do Hospital Médico Público Municipal de Belém." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -44,7 +44,7 @@ function PainelRecepcao() {
   const stats = [
     { label: "Pacientes Aguardando", valor: pendentes, cor: "text-primary" },
     { label: "Triagens Online (hoje)", valor: triagensHoje, cor: "text-success-700" },
-    { label: "Veterinários Disponíveis", valor: 5, cor: "text-primary" },
+    { label: "Médicos Disponíveis", valor: 5, cor: "text-primary" },
     { label: "Em Atendimento", valor: 8, cor: "text-text-strong" },
     { label: "Agendamentos do Dia", valor: 45, cor: "text-primary" },
   ];
@@ -55,7 +55,7 @@ function PainelRecepcao() {
     { to: "/painel/em-atendimento", titulo: "Em Atendimento", desc: "Acompanhar o fluxo atual", Icon: UserSquare2, badge: "8" },
     { to: "/painel/agenda", titulo: "Agendamentos", desc: "Gestão da agenda e retornos", Icon: CalendarDays },
     { to: "/painel/internacoes", titulo: "Internações", desc: "Leitos ativos e ocupação", Icon: Bed },
-    { to: "/painel/veterinarios", titulo: "Veterinários", desc: "Disponibilidade operacional", Icon: Stethoscope, badge: "5 ativos" },
+    { to: "/painel/medicos", titulo: "Médicos", desc: "Disponibilidade operacional", Icon: Stethoscope, badge: "5 ativos" },
   ] as const;
 
   return (
@@ -134,7 +134,7 @@ function PainelVeterinario() {
     { to: "/painel/exames", titulo: "Solicitações de Exames", desc: "Requisições e resultados", Icon: FlaskConical, badge: "4" },
     { to: "/painel/encaminhamentos", titulo: "Encaminhamentos", desc: "Acompanhar especialidades", Icon: GitBranchPlus, badge: "2" },
     { to: "/painel/validacao", titulo: "Validação Clínica", desc: "Triagens aguardando parecer", Icon: ShieldCheck, badge: "5" },
-    { to: "/painel/agenda", titulo: "Agenda do Veterinário", desc: "Consultas e retornos do dia", Icon: CalendarDays },
+    { to: "/painel/agenda", titulo: "Agenda do Médico", desc: "Consultas e retornos do dia", Icon: CalendarDays },
   ] as const;
 
   return (
@@ -142,7 +142,7 @@ function PainelVeterinario() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-semibold tracking-tight text-text-strong md:text-4xl">
-            Painel do Veterinário
+            Painel do Médico
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Acompanhe seus pacientes, prontuários e atividades clínicas do dia.

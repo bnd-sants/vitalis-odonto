@@ -4,24 +4,24 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search, Filter, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { veterinarios } from "@/data/veterinarios";
+import { medicos } from "@/data/medicos";
 import { municipio } from "@/config/municipio";
 
-export const Route = createFileRoute("/_equipe/painel/veterinarios")({
-  head: () => ({ meta: [{ title: "Veterinários Disponíveis. Vitalis Belém" }] }),
-  component: Veterinarios,
+export const Route = createFileRoute("/_equipe/painel/medicos")({
+  head: () => ({ meta: [{ title: "Médicos Disponíveis. Vitalis Belém" }] }),
+  component: Medicos,
 });
 
 type StatusVet = "disponivel" | "atendimento" | "pausa";
 
 // Disponibilidade operacional do dia, ancorada nos profissionais da base única
-// em src/data/veterinarios.ts para manter consistência com a Agenda e a Triagem.
+// em src/data/medicos.ts para manter consistência com a Agenda e a Triagem.
 const disponibilidade: Record<string, { status: StatusVet; pacientes: number; vaga: string }> = {
-  "vet-rs": { status: "disponivel", pacientes: 0, vaga: "Agora" },
-  "vet-am": { status: "atendimento", pacientes: 2, vaga: "10:45" },
-  "vet-ms": { status: "pausa", pacientes: 0, vaga: "11:30" },
-  "vet-cl": { status: "disponivel", pacientes: 1, vaga: "Agora" },
-  "vet-jp": { status: "atendimento", pacientes: 3, vaga: "11:15" },
+  "med-rs": { status: "disponivel", pacientes: 0, vaga: "Agora" },
+  "med-am": { status: "atendimento", pacientes: 2, vaga: "10:45" },
+  "med-ms": { status: "pausa", pacientes: 0, vaga: "11:30" },
+  "med-cl": { status: "disponivel", pacientes: 1, vaga: "Agora" },
+  "med-jp": { status: "atendimento", pacientes: 3, vaga: "11:15" },
 };
 
 export function statusPill(s: StatusVet) {
@@ -38,12 +38,12 @@ export function statusPill(s: StatusVet) {
   );
 }
 
-function Veterinarios() {
+function Medicos() {
   const [busca, setBusca] = useState("");
 
   const linhas = useMemo(
     () =>
-      veterinarios.map((v) => {
+      medicos.map((v) => {
         const d = disponibilidade[v.id] ?? { status: "disponivel" as StatusVet, pacientes: 0, vaga: "Agora" };
         const esp = municipio.especialidades.find((e) => e.id === v.especialidadeId)?.nome ?? v.especialidadeId;
         return { ...v, ...d, esp };
@@ -81,10 +81,10 @@ function Veterinarios() {
   return (
     <div className="mx-auto max-w-7xl">
       <h1 className="font-display text-3xl font-semibold tracking-tight text-text-strong md:text-4xl">
-        Veterinários Disponíveis
+        Médicos Disponíveis
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Acompanhe a disponibilidade da equipe veterinária em tempo real.
+        Acompanhe a disponibilidade da equipe médica em tempo real.
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -108,7 +108,7 @@ function Veterinarios() {
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               className="pl-9"
-              placeholder="Buscar veterinário..."
+              placeholder="Buscar médico..."
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
             />
@@ -122,7 +122,7 @@ function Veterinarios() {
           <table className="w-full">
             <thead className="border-b border-border text-left text-[11px] font-semibold uppercase tracking-wider text-text-soft">
               <tr>
-                <th className="px-4 py-3">Veterinário</th>
+                <th className="px-4 py-3">Médico</th>
                 <th className="px-4 py-3">Especialidade</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Pacientes</th>

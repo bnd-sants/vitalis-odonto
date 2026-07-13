@@ -25,8 +25,7 @@ import {
   Clock,
   CheckCircle2,
   AlertTriangle,
-  PawPrint,
-  Cat,
+  User,
   Building2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -46,7 +45,7 @@ interface Encaminhamento {
   protocolo: string;
   paciente: string;
   especie: Faixa | "outro";
-  tutor: string;
+  responsável: string;
   origemId: string;
   destinoId: string;
   especialidade: string;
@@ -78,7 +77,7 @@ function fromTriagem(t: Triagem): Encaminhamento {
     protocolo: t.protocolo,
     paciente: t.animal.nome,
     especie: t.animal.especie,
-    tutor: t.tutor.nome,
+    responsável: t.tutor.nome,
     origemId,
     destinoId: destino?.id ?? origemId,
     especialidade: nomeEspecialidade(String(t.sugestao)),
@@ -117,7 +116,7 @@ function Encaminhamentos() {
         const q = busca.toLowerCase();
         if (
           !e.paciente.toLowerCase().includes(q) &&
-          !e.tutor.toLowerCase().includes(q) &&
+          !e.responsável.toLowerCase().includes(q) &&
           !e.protocolo.toLowerCase().includes(q) &&
           !e.especialidade.toLowerCase().includes(q)
         )
@@ -205,7 +204,7 @@ function Encaminhamentos() {
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               className="pl-9"
-              placeholder="Buscar protocolo, paciente, tutor ou especialidade..."
+              placeholder="Buscar protocolo, paciente, responsável ou especialidade..."
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
             />
@@ -263,7 +262,7 @@ function Encaminhamentos() {
                 </tr>
               ) : (
                 filtrada.map((e) => {
-                  const Icone = e.especie === "crianca" ? Cat : PawPrint;
+                  const Icone = User;
                   const origem = municipio.unidades.find(
                     (u) => u.id === e.origemId,
                   );
@@ -284,7 +283,7 @@ function Encaminhamentos() {
                             <span className="font-semibold text-text-strong">
                               {e.paciente}
                               <span className="ml-1 text-xs font-normal text-text-soft">
-                                · {e.tutor}
+                                · {e.responsável}
                               </span>
                             </span>
                           </span>
@@ -410,7 +409,7 @@ function DetalheDialog({
           <div className="flex items-center justify-between">
             <span className="text-text-soft">Paciente</span>
             <span className="font-semibold text-text-strong">
-              {e.paciente} · {e.tutor}
+              {e.paciente} · {e.responsável}
             </span>
           </div>
           <div className="flex items-center justify-between">
