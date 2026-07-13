@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_equipe/painel/")({
 
 function PainelHome() {
   const papel = useResolvedPapel();
-  if (papel === "veterinario") return <PainelVeterinario />;
+  if (papel === "medico") return <PainelVeterinario />;
   return <PainelRecepcao />;
 }
 

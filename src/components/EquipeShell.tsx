@@ -80,8 +80,8 @@ export function EquipeShell() {
     { to: "/painel/estoque", label: "Logística e Estoque", Icon: Package, sectionBefore: "Logística" },
   ];
 
-  const items = papel === "veterinario" ? itemsVeterinario : itemsRecepcao;
-  const podeNovoAtendimento = papel === "veterinario";
+  const items = papel === "medico" ? itemsVeterinario : itemsRecepcao;
+  const podeNovoAtendimento = papel === "medico";
 
 
   return (

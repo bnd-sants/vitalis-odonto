@@ -37,7 +37,7 @@ function Aguardando() {
       <ul className="mt-5 space-y-3">
         {fila.map((t) => {
           const urg = t.status === "urgencia" || t.prioridade === "alta";
-          const Icone = t.animal.especie === "gato" ? Cat : PawPrint;
+          const Icone = t.animal.especie === "crianca" ? Cat : PawPrint;
           return (
             <li key={t.id}>
               <Link
@@ -57,7 +57,7 @@ function Aguardando() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-semibold text-text-strong">
-                      {t.animal.nome} <span className="font-normal text-text-soft">({t.animal.especie === "cao" ? "Cão" : "Gato"})</span>
+                      {t.animal.nome} <span className="font-normal text-text-soft">({t.animal.especie === "adulto" ? "Cão" : "Gato"})</span>
                     </p>
                     <span className="inline-flex items-center gap-1 text-xs text-text-soft">
                       <Clock className="h-3 w-3" /> Chegou há {tempoEsperaTexto(t.criadoEm)}

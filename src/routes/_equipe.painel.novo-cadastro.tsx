@@ -39,7 +39,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useStore } from "@/data/store";
 import { calcularMotor } from "@/lib/triagem";
-import type { Especie } from "@/data/types";
+import type { Faixa } from "@/data/types";
 
 export const Route = createFileRoute("/_equipe/painel/novo-cadastro")({
   component: NovoCadastroPage,
@@ -98,9 +98,9 @@ function NovoCadastroPage() {
 
   // Animal
   const [nomeAnimal, setNomeAnimal] = useState("");
-  const [especieAnimal, setEspecieAnimal] = useState<Especie | "">("");
+  const [especieAnimal, setEspecieAnimal] = useState<Faixa | "">("");
   const [racaAnimal, setRacaAnimal] = useState("");
-  const [sexoAnimal, setSexoAnimal] = useState<"macho" | "femea" | "">("");
+  const [sexoAnimal, setSexoAnimal] = useState<"masculino" | "feminino" | "">("");
   const [idadeAnimal, setIdadeAnimal] = useState("");
   const [nascAnimal, setNascAnimal] = useState("");
   const [pesoAnimal, setPesoAnimal] = useState("");
@@ -153,9 +153,9 @@ function NovoCadastroPage() {
     const triagem = adicionarTriagem({
       animal: {
         nome: nomeAnimal,
-        especie: (especieAnimal || "cao") as Especie,
+        especie: (especieAnimal || "adulto") as Faixa,
         raca: racaAnimal || "SRD",
-        sexo: (sexoAnimal || "macho") as "macho" | "femea",
+        sexo: (sexoAnimal || "masculino") as "masculino" | "feminino",
         idade: idadeAnimal || "—",
       },
       tutor: { nome: nomeTutor, telefone: telefoneTutor || whatsTutor || "—" },
@@ -302,11 +302,11 @@ function NovoCadastroPage() {
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <Field label="Nome do animal"><Input value={nomeAnimal} onChange={(e) => setNomeAnimal(e.target.value)} placeholder="Ex: Rex" /></Field>
                 <Field label="Espécie">
-                  <Select value={especieAnimal} onValueChange={(v) => setEspecieAnimal(v as Especie)}>
+                  <Select value={especieAnimal} onValueChange={(v) => setEspecieAnimal(v as Faixa)}>
                     <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="cao">Cão</SelectItem>
-                      <SelectItem value="gato">Gato</SelectItem>
+                      <SelectItem value="adulto">Cão</SelectItem>
+                      <SelectItem value="crianca">Gato</SelectItem>
                       <SelectItem value="outro">Outro</SelectItem>
                     </SelectContent>
                   </Select>
@@ -325,11 +325,11 @@ function NovoCadastroPage() {
               </div>
               <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 <Field label="Sexo">
-                  <Select value={sexoAnimal} onValueChange={(v) => setSexoAnimal(v as "macho" | "femea")}>
+                  <Select value={sexoAnimal} onValueChange={(v) => setSexoAnimal(v as "masculino" | "feminino")}>
                     <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="macho">Macho</SelectItem>
-                      <SelectItem value="femea">Fêmea</SelectItem>
+                      <SelectItem value="masculino">Macho</SelectItem>
+                      <SelectItem value="feminino">Fêmea</SelectItem>
                     </SelectContent>
                   </Select>
                 </Field>

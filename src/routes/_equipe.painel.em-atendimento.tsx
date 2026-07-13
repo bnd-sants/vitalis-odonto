@@ -23,10 +23,10 @@ const pacientes: Array<{
   nome: string; especie: string; tutor: string; vet: string; esp: string;
   inicio: string; duracao: string; status: string; prioridade: Prioridade;
 }> = [
-  { nome: "Rex", especie: "cao", tutor: "Maria Silva", vet: "Dr. Ricardo Silva", esp: "Ortopedia", inicio: "10:45", duracao: "15 min", status: "procedimento", prioridade: "laranja" },
-  { nome: "Luna", especie: "gato", tutor: "João Souza", vet: "Dra. Ana Mendes", esp: "Clínica Geral", inicio: "10:30", duracao: "30 min", status: "atendimento", prioridade: "verde" },
-  { nome: "Thor", especie: "cao", tutor: "Ana Oliveira", vet: "Dr. Marcos Souza", esp: "Cardiologia", inicio: "10:15", duracao: "45 min", status: "exames", prioridade: "vermelho" },
-  { nome: "Bidu", especie: "cao", tutor: "Carlos Mendes", vet: "Dra. Juliana Pires", esp: "Nefrologia", inicio: "09:50", duracao: "70 min", status: "atendimento", prioridade: "amarelo" },
+  { nome: "Rex", especie: "adulto", tutor: "Maria Silva", vet: "Dr. Ricardo Silva", esp: "Ortopedia", inicio: "10:45", duracao: "15 min", status: "procedimento", prioridade: "laranja" },
+  { nome: "Luna", especie: "crianca", tutor: "João Souza", vet: "Dra. Ana Mendes", esp: "Clínica Geral", inicio: "10:30", duracao: "30 min", status: "atendimento", prioridade: "verde" },
+  { nome: "Thor", especie: "adulto", tutor: "Ana Oliveira", vet: "Dr. Marcos Souza", esp: "Cardiologia", inicio: "10:15", duracao: "45 min", status: "exames", prioridade: "vermelho" },
+  { nome: "Bidu", especie: "adulto", tutor: "Carlos Mendes", vet: "Dra. Juliana Pires", esp: "Nefrologia", inicio: "09:50", duracao: "70 min", status: "atendimento", prioridade: "amarelo" },
 ];
 
 function EmAtendimento() {
@@ -119,7 +119,7 @@ function EmAtendimento() {
           </thead>
           <tbody className="divide-y divide-border text-sm">
             {pacientes.map((p) => {
-              const Icone = p.especie === "gato" ? Cat : PawPrint;
+              const Icone = p.especie === "crianca" ? Cat : PawPrint;
               return (
                 <tr key={p.nome} className="hover:bg-muted/30">
                   <td className="px-4 py-3">

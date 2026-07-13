@@ -77,7 +77,7 @@ function TriagensOnline() {
             <tbody className="divide-y divide-border text-sm">
               {linhas.map((t, i) => {
                 const urgente = t.prioridade === "alta" || t.status === "urgencia";
-                const Icone = t.animal.especie === "gato" ? Cat : PawPrint;
+                const Icone = t.animal.especie === "crianca" ? Cat : PawPrint;
                 const hora = new Date(t.criadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
                 return (
                   <tr key={t.id} className="hover:bg-muted/30">
@@ -93,7 +93,7 @@ function TriagensOnline() {
                           <Icone className="h-3.5 w-3.5" />
                         </span>
                         <span className="font-medium text-text-strong">{t.animal.nome}</span>
-                        <span className="text-text-soft">({t.animal.especie === "cao" ? "Cão" : t.animal.especie === "gato" ? "Gato" : "Animal"})</span>
+                        <span className="text-text-soft">({t.animal.especie === "adulto" ? "Cão" : t.animal.especie === "crianca" ? "Gato" : "Animal"})</span>
                       </span>
                     </td>
                     <td className="px-4 py-3 text-text-strong">{t.tutor.nome}</td>

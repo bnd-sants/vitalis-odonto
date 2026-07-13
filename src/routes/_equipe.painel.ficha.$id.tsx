@@ -79,11 +79,11 @@ function FichaPage() {
     historico: "",
     vacinas: triagem?.etapas.ambiente?.vacinado ? "Em dia conforme triagem" : "",
     ambiente:
-      triagem?.etapas.ambiente?.ambiente === "rua"
+      triagem?.etapas.ambiente?.ambiente === "trabalho"
         ? "Acesso à rua"
-        : triagem?.etapas.ambiente?.ambiente === "misto"
+        : triagem?.etapas.ambiente?.ambiente === "outro"
           ? "Acesso misto (casa e rua)"
-          : triagem?.etapas.ambiente?.ambiente === "domestico"
+          : triagem?.etapas.ambiente?.ambiente === "casa"
             ? "Estritamente domiciliar"
             : "",
     alimentacao: "",
@@ -386,8 +386,8 @@ function FichaPage() {
             <p className="font-medium">{triagem?.animal.nome ?? "Animal não vinculado"}</p>
             {triagem && (
               <p className="text-sm text-muted-foreground">
-                {triagem.animal.especie === "cao" ? "Cão" : triagem.animal.especie === "gato" ? "Gato" : "Outro"} •{" "}
-                {triagem.animal.raca} • {triagem.animal.sexo === "macho" ? "Macho" : "Fêmea"} • {triagem.animal.idade}
+                {triagem.animal.especie === "adulto" ? "Cão" : triagem.animal.especie === "crianca" ? "Gato" : "Outro"} •{" "}
+                {triagem.animal.raca} • {triagem.animal.sexo === "masculino" ? "Macho" : "Fêmea"} • {triagem.animal.idade}
               </p>
             )}
           </div>

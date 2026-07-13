@@ -151,7 +151,7 @@ function Recepcao() {
                         <div>
                           <p className="font-medium text-text-strong">{t.animal.nome}</p>
                           <p className="text-xs text-text-soft">
-                            {t.animal.especie === "cao" ? "Cão" : t.animal.especie === "gato" ? "Gato" : "Outro"} ·{" "}
+                            {t.animal.especie === "adulto" ? "Cão" : t.animal.especie === "crianca" ? "Gato" : "Outro"} ·{" "}
                             {t.animal.raca} · {t.animal.idade}
                           </p>
                         </div>

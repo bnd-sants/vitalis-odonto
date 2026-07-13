@@ -45,7 +45,7 @@ interface Encaminhamento {
   id: string;
   protocolo: string;
   paciente: string;
-  especie: "cao" | "gato" | "outro";
+  especie: "adulto" | "crianca" | "outro";
   tutor: string;
   origemId: string;
   destinoId: string;
@@ -263,7 +263,7 @@ function Encaminhamentos() {
                 </tr>
               ) : (
                 filtrada.map((e) => {
-                  const Icone = e.especie === "gato" ? Cat : PawPrint;
+                  const Icone = e.especie === "crianca" ? Cat : PawPrint;
                   const origem = municipio.unidades.find(
                     (u) => u.id === e.origemId,
                   );

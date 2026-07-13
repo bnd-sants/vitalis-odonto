@@ -96,7 +96,7 @@ function Detalhe() {
     const concordanciaIA = especialidadeFinal === t.sugestao;
     decidir({
       triagemId: t.id,
-      veterinario: "Dra. Marina Vieira",
+      medico: "Dra. Marina Vieira",
       acao,
       especialidadeFinal,
       observacao: observacao || undefined,
@@ -169,8 +169,8 @@ function Detalhe() {
             <h2 className="mt-1 font-display text-xl font-semibold text-text-strong">
               {t.animal.nome}
               <span className="ml-2 text-sm font-normal text-muted-foreground">
-                {t.animal.especie === "cao" ? "Cão" : t.animal.especie === "gato" ? "Gato" : "Outro"} ·{" "}
-                {t.animal.raca} · {t.animal.idade} · {t.animal.sexo === "macho" ? "Macho" : "Fêmea"}
+                {t.animal.especie === "adulto" ? "Cão" : t.animal.especie === "crianca" ? "Gato" : "Outro"} ·{" "}
+                {t.animal.raca} · {t.animal.idade} · {t.animal.sexo === "masculino" ? "Macho" : "Fêmea"}
               </span>
             </h2>
             <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
