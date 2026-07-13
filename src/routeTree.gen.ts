@@ -22,12 +22,12 @@ import { Route as EquipePainelIndexRouteImport } from './routes/_equipe.painel.i
 import { Route as TutorTriagemResultadoRouteImport } from './routes/_tutor.triagem.resultado'
 import { Route as TutorAtendimentoIdRouteImport } from './routes/_tutor.atendimento.$id'
 import { Route as TutorAgendarConfirmacaoRouteImport } from './routes/_tutor.agendar.confirmacao'
-import { Route as EquipePainelVeterinariosRouteImport } from './routes/_equipe.painel.veterinarios'
 import { Route as EquipePainelValidacaoRouteImport } from './routes/_equipe.painel.validacao'
 import { Route as EquipePainelUnidadeMovelRouteImport } from './routes/_equipe.painel.unidade-movel'
 import { Route as EquipePainelTriagensRouteImport } from './routes/_equipe.painel.triagens'
 import { Route as EquipePainelRecepcaoRouteImport } from './routes/_equipe.painel.recepcao'
 import { Route as EquipePainelNovoCadastroRouteImport } from './routes/_equipe.painel.novo-cadastro'
+import { Route as EquipePainelMedicosRouteImport } from './routes/_equipe.painel.medicos'
 import { Route as EquipePainelLaboratorioRouteImport } from './routes/_equipe.painel.laboratorio'
 import { Route as EquipePainelInternacoesRouteImport } from './routes/_equipe.painel.internacoes'
 import { Route as EquipePainelImagemRouteImport } from './routes/_equipe.painel.imagem'
@@ -106,12 +106,6 @@ const TutorAgendarConfirmacaoRoute = TutorAgendarConfirmacaoRouteImport.update({
   path: '/confirmacao',
   getParentRoute: () => TutorAgendarRoute,
 } as any)
-const EquipePainelVeterinariosRoute =
-  EquipePainelVeterinariosRouteImport.update({
-    id: '/painel/veterinarios',
-    path: '/painel/veterinarios',
-    getParentRoute: () => EquipeRoute,
-  } as any)
 const EquipePainelValidacaoRoute = EquipePainelValidacaoRouteImport.update({
   id: '/painel/validacao',
   path: '/painel/validacao',
@@ -139,6 +133,11 @@ const EquipePainelNovoCadastroRoute =
     path: '/painel/novo-cadastro',
     getParentRoute: () => EquipeRoute,
   } as any)
+const EquipePainelMedicosRoute = EquipePainelMedicosRouteImport.update({
+  id: '/painel/medicos',
+  path: '/painel/medicos',
+  getParentRoute: () => EquipeRoute,
+} as any)
 const EquipePainelLaboratorioRoute = EquipePainelLaboratorioRouteImport.update({
   id: '/painel/laboratorio',
   path: '/painel/laboratorio',
@@ -233,12 +232,12 @@ export interface FileRoutesByFullPath {
   '/painel/imagem': typeof EquipePainelImagemRoute
   '/painel/internacoes': typeof EquipePainelInternacoesRoute
   '/painel/laboratorio': typeof EquipePainelLaboratorioRoute
+  '/painel/medicos': typeof EquipePainelMedicosRoute
   '/painel/novo-cadastro': typeof EquipePainelNovoCadastroRoute
   '/painel/recepcao': typeof EquipePainelRecepcaoRoute
   '/painel/triagens': typeof EquipePainelTriagensRoute
   '/painel/unidade-movel': typeof EquipePainelUnidadeMovelRoute
   '/painel/validacao': typeof EquipePainelValidacaoRouteWithChildren
-  '/painel/veterinarios': typeof EquipePainelVeterinariosRoute
   '/agendar/confirmacao': typeof TutorAgendarConfirmacaoRoute
   '/atendimento/$id': typeof TutorAtendimentoIdRoute
   '/triagem/resultado': typeof TutorTriagemResultadoRoute
@@ -266,11 +265,11 @@ export interface FileRoutesByTo {
   '/painel/imagem': typeof EquipePainelImagemRoute
   '/painel/internacoes': typeof EquipePainelInternacoesRoute
   '/painel/laboratorio': typeof EquipePainelLaboratorioRoute
+  '/painel/medicos': typeof EquipePainelMedicosRoute
   '/painel/novo-cadastro': typeof EquipePainelNovoCadastroRoute
   '/painel/recepcao': typeof EquipePainelRecepcaoRoute
   '/painel/triagens': typeof EquipePainelTriagensRoute
   '/painel/unidade-movel': typeof EquipePainelUnidadeMovelRoute
-  '/painel/veterinarios': typeof EquipePainelVeterinariosRoute
   '/agendar/confirmacao': typeof TutorAgendarConfirmacaoRoute
   '/atendimento/$id': typeof TutorAtendimentoIdRoute
   '/triagem/resultado': typeof TutorTriagemResultadoRoute
@@ -301,12 +300,12 @@ export interface FileRoutesById {
   '/_equipe/painel/imagem': typeof EquipePainelImagemRoute
   '/_equipe/painel/internacoes': typeof EquipePainelInternacoesRoute
   '/_equipe/painel/laboratorio': typeof EquipePainelLaboratorioRoute
+  '/_equipe/painel/medicos': typeof EquipePainelMedicosRoute
   '/_equipe/painel/novo-cadastro': typeof EquipePainelNovoCadastroRoute
   '/_equipe/painel/recepcao': typeof EquipePainelRecepcaoRoute
   '/_equipe/painel/triagens': typeof EquipePainelTriagensRoute
   '/_equipe/painel/unidade-movel': typeof EquipePainelUnidadeMovelRoute
   '/_equipe/painel/validacao': typeof EquipePainelValidacaoRouteWithChildren
-  '/_equipe/painel/veterinarios': typeof EquipePainelVeterinariosRoute
   '/_tutor/agendar/confirmacao': typeof TutorAgendarConfirmacaoRoute
   '/_tutor/atendimento/$id': typeof TutorAtendimentoIdRoute
   '/_tutor/triagem/resultado': typeof TutorTriagemResultadoRoute
@@ -336,12 +335,12 @@ export interface FileRouteTypes {
     | '/painel/imagem'
     | '/painel/internacoes'
     | '/painel/laboratorio'
+    | '/painel/medicos'
     | '/painel/novo-cadastro'
     | '/painel/recepcao'
     | '/painel/triagens'
     | '/painel/unidade-movel'
     | '/painel/validacao'
-    | '/painel/veterinarios'
     | '/agendar/confirmacao'
     | '/atendimento/$id'
     | '/triagem/resultado'
@@ -369,11 +368,11 @@ export interface FileRouteTypes {
     | '/painel/imagem'
     | '/painel/internacoes'
     | '/painel/laboratorio'
+    | '/painel/medicos'
     | '/painel/novo-cadastro'
     | '/painel/recepcao'
     | '/painel/triagens'
     | '/painel/unidade-movel'
-    | '/painel/veterinarios'
     | '/agendar/confirmacao'
     | '/atendimento/$id'
     | '/triagem/resultado'
@@ -403,12 +402,12 @@ export interface FileRouteTypes {
     | '/_equipe/painel/imagem'
     | '/_equipe/painel/internacoes'
     | '/_equipe/painel/laboratorio'
+    | '/_equipe/painel/medicos'
     | '/_equipe/painel/novo-cadastro'
     | '/_equipe/painel/recepcao'
     | '/_equipe/painel/triagens'
     | '/_equipe/painel/unidade-movel'
     | '/_equipe/painel/validacao'
-    | '/_equipe/painel/veterinarios'
     | '/_tutor/agendar/confirmacao'
     | '/_tutor/atendimento/$id'
     | '/_tutor/triagem/resultado'
@@ -516,13 +515,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TutorAgendarConfirmacaoRouteImport
       parentRoute: typeof TutorAgendarRoute
     }
-    '/_equipe/painel/veterinarios': {
-      id: '/_equipe/painel/veterinarios'
-      path: '/painel/veterinarios'
-      fullPath: '/painel/veterinarios'
-      preLoaderRoute: typeof EquipePainelVeterinariosRouteImport
-      parentRoute: typeof EquipeRoute
-    }
     '/_equipe/painel/validacao': {
       id: '/_equipe/painel/validacao'
       path: '/painel/validacao'
@@ -556,6 +548,13 @@ declare module '@tanstack/react-router' {
       path: '/painel/novo-cadastro'
       fullPath: '/painel/novo-cadastro'
       preLoaderRoute: typeof EquipePainelNovoCadastroRouteImport
+      parentRoute: typeof EquipeRoute
+    }
+    '/_equipe/painel/medicos': {
+      id: '/_equipe/painel/medicos'
+      path: '/painel/medicos'
+      fullPath: '/painel/medicos'
+      preLoaderRoute: typeof EquipePainelMedicosRouteImport
       parentRoute: typeof EquipeRoute
     }
     '/_equipe/painel/laboratorio': {
@@ -686,12 +685,12 @@ interface EquipeRouteChildren {
   EquipePainelImagemRoute: typeof EquipePainelImagemRoute
   EquipePainelInternacoesRoute: typeof EquipePainelInternacoesRoute
   EquipePainelLaboratorioRoute: typeof EquipePainelLaboratorioRoute
+  EquipePainelMedicosRoute: typeof EquipePainelMedicosRoute
   EquipePainelNovoCadastroRoute: typeof EquipePainelNovoCadastroRoute
   EquipePainelRecepcaoRoute: typeof EquipePainelRecepcaoRoute
   EquipePainelTriagensRoute: typeof EquipePainelTriagensRoute
   EquipePainelUnidadeMovelRoute: typeof EquipePainelUnidadeMovelRoute
   EquipePainelValidacaoRoute: typeof EquipePainelValidacaoRouteWithChildren
-  EquipePainelVeterinariosRoute: typeof EquipePainelVeterinariosRoute
   EquipePainelIndexRoute: typeof EquipePainelIndexRoute
   EquipePainelFichaIdRoute: typeof EquipePainelFichaIdRoute
 }
@@ -708,12 +707,12 @@ const EquipeRouteChildren: EquipeRouteChildren = {
   EquipePainelImagemRoute: EquipePainelImagemRoute,
   EquipePainelInternacoesRoute: EquipePainelInternacoesRoute,
   EquipePainelLaboratorioRoute: EquipePainelLaboratorioRoute,
+  EquipePainelMedicosRoute: EquipePainelMedicosRoute,
   EquipePainelNovoCadastroRoute: EquipePainelNovoCadastroRoute,
   EquipePainelRecepcaoRoute: EquipePainelRecepcaoRoute,
   EquipePainelTriagensRoute: EquipePainelTriagensRoute,
   EquipePainelUnidadeMovelRoute: EquipePainelUnidadeMovelRoute,
   EquipePainelValidacaoRoute: EquipePainelValidacaoRouteWithChildren,
-  EquipePainelVeterinariosRoute: EquipePainelVeterinariosRoute,
   EquipePainelIndexRoute: EquipePainelIndexRoute,
   EquipePainelFichaIdRoute: EquipePainelFichaIdRoute,
 }

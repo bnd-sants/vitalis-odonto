@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { veterinarios } from "@/data/veterinarios";
 import { municipio } from "@/config/municipio";
 
-export const Route = createFileRoute("/_equipe/painel/veterinarios")({
+export const Route = createFileRoute("/_equipe/painel/medicos")({
   head: () => ({ meta: [{ title: "Veterinários Disponíveis. Vitalis Belém" }] }),
   component: Veterinarios,
 });
