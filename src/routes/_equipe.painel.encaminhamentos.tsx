@@ -116,7 +116,7 @@ function Encaminhamentos() {
         const q = busca.toLowerCase();
         if (
           !e.paciente.toLowerCase().includes(q) &&
-          !e.tutor.toLowerCase().includes(q) &&
+          !e.responsável.toLowerCase().includes(q) &&
           !e.protocolo.toLowerCase().includes(q) &&
           !e.especialidade.toLowerCase().includes(q)
         )
@@ -283,7 +283,7 @@ function Encaminhamentos() {
                             <span className="font-semibold text-text-strong">
                               {e.paciente}
                               <span className="ml-1 text-xs font-normal text-text-soft">
-                                · {e.tutor}
+                                · {e.responsável}
                               </span>
                             </span>
                           </span>
@@ -409,7 +409,7 @@ function DetalheDialog({
           <div className="flex items-center justify-between">
             <span className="text-text-soft">Paciente</span>
             <span className="font-semibold text-text-strong">
-              {e.paciente} · {e.tutor}
+              {e.paciente} · {e.responsável}
             </span>
           </div>
           <div className="flex items-center justify-between">

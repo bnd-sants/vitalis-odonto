@@ -151,14 +151,14 @@ function NovoCadastroPage() {
       .join(" • ");
 
     const triagem = adicionarTriagem({
-      paciente: {
+      animal: {
         nome: nomeAnimal,
         especie: (especieAnimal || "adulto") as Faixa,
         raca: racaAnimal || "SRD",
         sexo: (sexoAnimal || "masculino") as "masculino" | "feminino",
         idade: idadeAnimal || "—",
       },
-      responsável: { nome: nomeTutor, telefone: telefoneTutor || whatsTutor || "—" },
+      tutor: { nome: nomeTutor, telefone: telefoneTutor || whatsTutor || "—" },
       canal: "presencial",
       etapas: {
         sintomas: redFlags,

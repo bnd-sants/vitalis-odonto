@@ -77,7 +77,7 @@ function TriagensOnline() {
             <tbody className="divide-y divide-border text-sm">
               {linhas.map((t, i) => {
                 const urgente = t.prioridade === "alta" || t.status === "urgencia";
-                const Icone = t.animal.User;
+                const Icone = User;
                 const hora = new Date(t.criadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
                 return (
                   <tr key={t.id} className="hover:bg-muted/30">

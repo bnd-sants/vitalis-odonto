@@ -136,7 +136,7 @@ function EmAtendimento() {
                           />
                           <span className="font-semibold text-text-strong">{p.nome}</span>
                         </span>
-                        <span className="text-xs text-text-soft">Responsável: {p.tutor}</span>
+                        <span className="text-xs text-text-soft">Responsável: {p.responsável}</span>
                       </span>
                     </span>
                   </td>

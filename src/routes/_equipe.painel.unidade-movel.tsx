@@ -121,7 +121,7 @@ function ListaAba({ tab }: { tab: Exclude<Aba, "dashboard"> }) {
               <tr key={l.hora} className="hover:bg-muted/40">
                 <td className="px-5 py-3 font-medium text-text-strong">{l.hora}</td>
                 <td className="px-5 py-3 text-text-strong">{l.paciente}</td>
-                <td className="px-5 py-3 text-muted-foreground">{l.tutor}</td>
+                <td className="px-5 py-3 text-muted-foreground">{l.responsável}</td>
                 <td className="px-5 py-3 text-text-strong">{l.detalhe}</td>
               </tr>
             ))}
