@@ -45,7 +45,7 @@ interface Encaminhamento {
   id: string;
   protocolo: string;
   paciente: string;
-  especie: "adulto" | "crianca" | "outro";
+  especie: Faixa | "outro";
   tutor: string;
   origemId: string;
   destinoId: string;
