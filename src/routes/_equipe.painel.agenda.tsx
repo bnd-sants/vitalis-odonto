@@ -538,8 +538,8 @@ function NovoAgendamentoDialog({
       profissionalId: v.id,
       profissionalNome: v.nome,
       unidadeId: v.unidadeId,
-      tutorNome: responsável.trim(),
-      animalNome: paciente.trim(),
+      tutorNome: tutor.trim(),
+      animalNome: animal.trim(),
       duracaoMin: 30,
       observacoes: obs.trim() || undefined,
     });
