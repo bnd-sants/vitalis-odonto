@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as TutorRouteImport } from './routes/_tutor'
 import { Route as TutorIndexRouteImport } from './routes/_tutor.index'
 import { Route as TutorUnidadesRouteImport } from './routes/_tutor.unidades'
+import { Route as TutorTriagemRouteImport } from './routes/_tutor.triagem'
 import { Route as TutorMeusAtendimentosRouteImport } from './routes/_tutor.meus-atendimentos'
 import { Route as TutorInformacoesRouteImport } from './routes/_tutor.informacoes'
 import { Route as TutorIdentificacaoRouteImport } from './routes/_tutor.identificacao'
@@ -31,6 +32,11 @@ const TutorIndexRoute = TutorIndexRouteImport.update({
 const TutorUnidadesRoute = TutorUnidadesRouteImport.update({
   id: '/unidades',
   path: '/unidades',
+  getParentRoute: () => TutorRoute,
+} as any)
+const TutorTriagemRoute = TutorTriagemRouteImport.update({
+  id: '/triagem',
+  path: '/triagem',
   getParentRoute: () => TutorRoute,
 } as any)
 const TutorMeusAtendimentosRoute = TutorMeusAtendimentosRouteImport.update({
@@ -70,6 +76,7 @@ export interface FileRoutesByFullPath {
   '/identificacao': typeof TutorIdentificacaoRoute
   '/informacoes': typeof TutorInformacoesRoute
   '/meus-atendimentos': typeof TutorMeusAtendimentosRoute
+  '/triagem': typeof TutorTriagemRoute
   '/unidades': typeof TutorUnidadesRoute
   '/agendar/confirmacao': typeof TutorAgendarConfirmacaoRoute
   '/atendimento/$id': typeof TutorAtendimentoIdRoute
@@ -79,6 +86,7 @@ export interface FileRoutesByTo {
   '/identificacao': typeof TutorIdentificacaoRoute
   '/informacoes': typeof TutorInformacoesRoute
   '/meus-atendimentos': typeof TutorMeusAtendimentosRoute
+  '/triagem': typeof TutorTriagemRoute
   '/unidades': typeof TutorUnidadesRoute
   '/': typeof TutorIndexRoute
   '/agendar/confirmacao': typeof TutorAgendarConfirmacaoRoute
@@ -91,6 +99,7 @@ export interface FileRoutesById {
   '/_tutor/identificacao': typeof TutorIdentificacaoRoute
   '/_tutor/informacoes': typeof TutorInformacoesRoute
   '/_tutor/meus-atendimentos': typeof TutorMeusAtendimentosRoute
+  '/_tutor/triagem': typeof TutorTriagemRoute
   '/_tutor/unidades': typeof TutorUnidadesRoute
   '/_tutor/': typeof TutorIndexRoute
   '/_tutor/agendar/confirmacao': typeof TutorAgendarConfirmacaoRoute
@@ -104,6 +113,7 @@ export interface FileRouteTypes {
     | '/identificacao'
     | '/informacoes'
     | '/meus-atendimentos'
+    | '/triagem'
     | '/unidades'
     | '/agendar/confirmacao'
     | '/atendimento/$id'
@@ -113,6 +123,7 @@ export interface FileRouteTypes {
     | '/identificacao'
     | '/informacoes'
     | '/meus-atendimentos'
+    | '/triagem'
     | '/unidades'
     | '/'
     | '/agendar/confirmacao'
@@ -124,6 +135,7 @@ export interface FileRouteTypes {
     | '/_tutor/identificacao'
     | '/_tutor/informacoes'
     | '/_tutor/meus-atendimentos'
+    | '/_tutor/triagem'
     | '/_tutor/unidades'
     | '/_tutor/'
     | '/_tutor/agendar/confirmacao'
@@ -155,6 +167,13 @@ declare module '@tanstack/react-router' {
       path: '/unidades'
       fullPath: '/unidades'
       preLoaderRoute: typeof TutorUnidadesRouteImport
+      parentRoute: typeof TutorRoute
+    }
+    '/_tutor/triagem': {
+      id: '/_tutor/triagem'
+      path: '/triagem'
+      fullPath: '/triagem'
+      preLoaderRoute: typeof TutorTriagemRouteImport
       parentRoute: typeof TutorRoute
     }
     '/_tutor/meus-atendimentos': {
@@ -219,6 +238,7 @@ interface TutorRouteChildren {
   TutorIdentificacaoRoute: typeof TutorIdentificacaoRoute
   TutorInformacoesRoute: typeof TutorInformacoesRoute
   TutorMeusAtendimentosRoute: typeof TutorMeusAtendimentosRoute
+  TutorTriagemRoute: typeof TutorTriagemRoute
   TutorUnidadesRoute: typeof TutorUnidadesRoute
   TutorIndexRoute: typeof TutorIndexRoute
   TutorAtendimentoIdRoute: typeof TutorAtendimentoIdRoute
@@ -229,6 +249,7 @@ const TutorRouteChildren: TutorRouteChildren = {
   TutorIdentificacaoRoute: TutorIdentificacaoRoute,
   TutorInformacoesRoute: TutorInformacoesRoute,
   TutorMeusAtendimentosRoute: TutorMeusAtendimentosRoute,
+  TutorTriagemRoute: TutorTriagemRoute,
   TutorUnidadesRoute: TutorUnidadesRoute,
   TutorIndexRoute: TutorIndexRoute,
   TutorAtendimentoIdRoute: TutorAtendimentoIdRoute,
