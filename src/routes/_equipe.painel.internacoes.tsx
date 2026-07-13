@@ -452,7 +452,7 @@ function Internacoes() {
                 {sel.observacoes && <Info rotulo="Observações" valor={sel.observacoes} />}
               </dl>
               <div className="mt-4 border-t border-border pt-3 text-sm">
-                <p className="text-xs text-text-soft">Contato Tutor</p>
+                <p className="text-xs text-text-soft">Contato Responsável</p>
                 <p className="mt-1 inline-flex items-center gap-2 font-medium text-text-strong">
                   {sel.tutorNome} {sel.tutorTelefone && <Phone className="h-3.5 w-3.5 text-primary" />}
                 </p>

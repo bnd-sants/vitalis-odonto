@@ -230,7 +230,7 @@ function Exames() {
                         Paciente:{" "}
                         <span className="font-medium text-text-strong">{s.pacienteNome}</span>
                         {s.especie && ` (${s.especie}${s.raca ? `, ${s.raca}` : ""})`}
-                        {s.tutorNome && ` · Tutor: ${s.tutorNome}`}
+                        {s.tutorNome && ` · Responsável: ${s.tutorNome}`}
                       </p>
                       <p className="mt-0.5 text-xs text-text-soft">
                         {formatarData(s.criadoEm)} · Solicitado por {s.solicitanteNome}

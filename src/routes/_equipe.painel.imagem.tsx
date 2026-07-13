@@ -19,7 +19,7 @@ import {
   Send,
   Save,
   User2,
-  PawPrint,
+  User,
   AlertTriangle,
   Filter,
 } from "lucide-react";
@@ -109,7 +109,7 @@ function prioridadeDe(key: string): Prioridade {
   return "normal";
 }
 
-// Placeholders de imagens médicas (Unsplash - domínio veterinário/radiologia)
+// Placeholders de imagens médicas (Unsplash - domínio médico/radiologia)
 const IMAGENS_PLACEHOLDER = [
   "https://images.unsplash.com/photo-1516069677018-378515003435?w=1200&q=80",
   "https://images.unsplash.com/photo-1530026405186-ed1f139313f8?w=1200&q=80",
@@ -391,7 +391,7 @@ function ImagemRoute() {
                     </h2>
                     <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-500">
                       <span className="inline-flex items-center gap-1">
-                        <PawPrint className="h-3.5 w-3.5" />
+                        <User className="h-3.5 w-3.5" />
                         {selecionado.especie}{selecionado.raca ? ` · ${selecionado.raca}` : ""}
                       </span>
                       <span>Peso: {selecionado.peso}</span>

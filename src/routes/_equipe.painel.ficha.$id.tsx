@@ -117,9 +117,9 @@ function FichaPage() {
       setAnamnese((a) => ({
         ...a,
         queixa:
-          "Tutor relata quadro de apatia progressiva há aproximadamente 48 horas, associado a episódios de vômito alimentar (2 episódios em 24h) e recusa parcial da alimentação seca. Nega diarreia, tosse ou trauma recente.",
+          "Responsável relata quadro de apatia progressiva há aproximadamente 48 horas, associado a episódios de vômito alimentar (2 episódios em 24h) e recusa parcial da alimentação seca. Nega diarreia, tosse ou trauma recente.",
         historico:
-          "Animal previamente hígido, sem comorbidades relatadas. Última vermifugação há 4 meses. Vacinação em dia. Convive apenas com humanos, sem contactantes doentes no domicílio.",
+          "Paciente previamente hígido, sem comorbidades relatadas. Última vermifugação há 4 meses. Vacinação em dia. Convive apenas com humanos, sem contactantes doentes no domicílio.",
         sintomas: [a.sintomas, "vômito alimentar, hiporexia, prostração leve, mucosas normocoradas ao exame preliminar"]
           .filter(Boolean)
           .join("; "),
@@ -238,7 +238,7 @@ function FichaPage() {
       dataHora: "Ontem, 14:30",
       medico: "Dr. João Silva",
       subjetivo:
-        "Tutor relata que o animal apresentou episódio de vômito noturno e diminuição do apetite nas últimas 24h.",
+        "Responsável relata que o paciente apresentou episódio de vômito noturno e diminuição do apetite nas últimas 24h.",
       objetivo:
         "FC 120bpm, FR 28rpm, T 39,1°C, mucosas levemente pálidas, TPC 2s, abdome sensível à palpação em região epigástrica.",
       avaliacao:
@@ -332,7 +332,7 @@ function FichaPage() {
             Ficha clínica
           </h1>
           <p className="text-sm text-muted-foreground">
-            Prontuário único do animal — anamnese, exame, diagnóstico, prescrição e evolução.
+            Prontuário único do paciente — anamnese, exame, diagnóstico, prescrição e evolução.
           </p>
         </div>
         <Button onClick={salvar} className="gap-2">
@@ -345,7 +345,7 @@ function FichaPage() {
         <Card className="border-dashed">
           <CardContent className="flex flex-col gap-3 py-5 md:flex-row md:items-center md:justify-between">
             <div className="space-y-1">
-              <p className="text-sm font-medium">Nenhum animal vinculado a esta ficha</p>
+              <p className="text-sm font-medium">Nenhum paciente vinculado a esta ficha</p>
               <p className="text-xs text-muted-foreground">
                 Selecione um paciente com triagem já registrada ou faça um novo cadastro presencial.
               </p>
@@ -365,7 +365,7 @@ function FichaPage() {
                   )}
                   {triagensDisponiveis.map((t) => (
                     <SelectItem key={t.id} value={t.id}>
-                      {t.protocolo} — {t.animal.nome || "Sem nome"} ({t.tutor.nome || "tutor"})
+                      {t.protocolo} — {t.animal.nome || "Sem nome"} ({t.tutor.nome || "responsável"})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -383,7 +383,7 @@ function FichaPage() {
         <CardContent className="grid gap-4 py-5 md:grid-cols-4 pr-12">
           <div>
             <p className="text-xs uppercase tracking-wide text-muted-foreground">Paciente</p>
-            <p className="font-medium">{triagem?.animal.nome ?? "Animal não vinculado"}</p>
+            <p className="font-medium">{triagem?.animal.nome ?? "Paciente não vinculado"}</p>
             {triagem && (
               <p className="text-sm text-muted-foreground">
                 {triagem.animal.especie === "adulto" ? "Cão" : triagem.animal.especie === "crianca" ? "Gato" : "Outro"} •{" "}
@@ -392,7 +392,7 @@ function FichaPage() {
             )}
           </div>
           <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Tutor</p>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">Responsável</p>
             <p className="font-medium">{triagem?.tutor.nome ?? "—"}</p>
             <p className="text-sm text-muted-foreground">{triagem?.tutor.telefone ?? "—"}</p>
           </div>
@@ -524,7 +524,7 @@ function FichaPage() {
                   value={anamnese.queixa}
                   onChange={(e) => setAnamnese({ ...anamnese, queixa: e.target.value })}
                   rows={3}
-                  placeholder="Motivo da consulta relatado pelo tutor"
+                  placeholder="Motivo da consulta relatado pelo responsável"
                 />
               </div>
 
@@ -990,7 +990,7 @@ function FichaPage() {
                             </Badge>
                           ) : (
                             <Badge className="border-transparent bg-orange-100 text-orange-800 hover:bg-orange-100">
-                              Compra Externa do Tutor
+                              Compra Externa do Responsável
                             </Badge>
                           )}
                         </div>
@@ -1021,7 +1021,7 @@ function FichaPage() {
 
               <div>
                 <Label htmlFor="recomendacoes">
-                  Recomendações e instruções adicionais para o tutor
+                  Recomendações e instruções adicionais para o responsável
                 </Label>
                 <Textarea
                   id="recomendacoes"
@@ -1067,7 +1067,7 @@ function FichaPage() {
                     onChange={(e) =>
                       setNovaEvolucao((p) => ({ ...p, subjetivo: e.target.value }))
                     }
-                    placeholder="Ex.: Tutor relata melhora do apetite e disposição..."
+                    placeholder="Ex.: Responsável relata melhora do apetite e disposição..."
                   />
                 </div>
                 <div className="space-y-2">
@@ -1178,7 +1178,7 @@ function FichaPage() {
             <CardContent className="space-y-5">
               <p className="text-sm text-muted-foreground">
                 Use este formulário quando o hospital municipal não dispuser da especialidade
-                necessária. A guia gerada deve ser entregue ao tutor para apresentar na clínica parceira.
+                necessária. A guia gerada deve ser entregue ao responsável para apresentar na clínica parceira.
               </p>
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">

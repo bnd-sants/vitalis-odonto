@@ -84,14 +84,14 @@ function ListaAba({ tab }: { tab: Exclude<Aba, "dashboard"> }) {
     triagem: { titulo: "Triagens da Unidade", desc: "Triagens realizadas em campo nesta unidade móvel.", Icon: ClipboardList },
     vacinacao: { titulo: "Vacinas Aplicadas", desc: "Histórico de doses aplicadas durante as ações de campo.", Icon: Syringe },
     coletas: { titulo: "Coletas Realizadas", desc: "Coletas de sangue e amostras realizadas em campo.", Icon: TestTube2 },
-    microchip: { titulo: "Microchipagem", desc: "Animais identificados com microchip nesta unidade.", Icon: Cpu },
+    microchip: { titulo: "Microchipagem", desc: "Pacientes identificados com microchip nesta unidade.", Icon: Cpu },
   };
   const info = titulos[tab];
   const I = info.Icon;
   const linhas = [
-    { hora: "08:30", paciente: "Bidu", tutor: "Maria Souza", detalhe: tab === "vacinacao" ? "V10 - Lote 4521" : tab === "coletas" ? "Sangue - Hemograma" : tab === "microchip" ? "Chip 9821..." : "Triagem inicial" },
-    { hora: "09:15", paciente: "Luna", tutor: "João Lima", detalhe: tab === "vacinacao" ? "Antirrábica - Lote 8812" : tab === "coletas" ? "Urina" : tab === "microchip" ? "Chip 9822..." : "Triagem rotina" },
-    { hora: "10:00", paciente: "Thor", tutor: "Ana Paula", detalhe: tab === "vacinacao" ? "V8 - Lote 7710" : tab === "coletas" ? "Fezes" : tab === "microchip" ? "Chip 9823..." : "Reavaliação" },
+    { hora: "08:30", paciente: "Bidu", responsável: "Maria Souza", detalhe: tab === "vacinacao" ? "V10 - Lote 4521" : tab === "coletas" ? "Sangue - Hemograma" : tab === "microchip" ? "Chip 9821..." : "Triagem inicial" },
+    { hora: "09:15", paciente: "Luna", responsável: "João Lima", detalhe: tab === "vacinacao" ? "Antirrábica - Lote 8812" : tab === "coletas" ? "Urina" : tab === "microchip" ? "Chip 9822..." : "Triagem rotina" },
+    { hora: "10:00", paciente: "Thor", responsável: "Ana Paula", detalhe: tab === "vacinacao" ? "V8 - Lote 7710" : tab === "coletas" ? "Fezes" : tab === "microchip" ? "Chip 9823..." : "Reavaliação" },
   ];
   return (
     <div>
@@ -112,7 +112,7 @@ function ListaAba({ tab }: { tab: Exclude<Aba, "dashboard"> }) {
             <tr className="bg-muted/40 text-left text-[11px] font-semibold uppercase tracking-wider text-text-soft">
               <th className="px-5 py-3">Horário</th>
               <th className="px-5 py-3">Paciente</th>
-              <th className="px-5 py-3">Tutor</th>
+              <th className="px-5 py-3">Responsável</th>
               <th className="px-5 py-3">Detalhe</th>
             </tr>
           </thead>
@@ -276,7 +276,7 @@ function Dashboard() {
           <h3 className="font-display text-lg font-semibold text-text-strong">Informações da Unidade</h3>
           <dl className="mt-4 space-y-3 text-sm">
             <InfoUM k="Equipe ID" v="VET-MÓVEL-01A" />
-            <InfoUM k="Veterinário plantonista" v="Dra. Ana Paula" />
+            <InfoUM k="Médico plantonista" v="Dra. Ana Paula" />
             <InfoUM k="Motorista" v="João Silva" />
             <InfoUM k="Área de atuação hoje" v="Nazaré / Batista Campos" />
             <InfoUM k="Horário de operação" v="08:00 - 17:00" />

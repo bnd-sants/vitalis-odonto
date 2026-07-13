@@ -28,9 +28,9 @@ function Aguardando() {
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[240px]">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-9" placeholder="Buscar paciente ou tutor..." />
+          <Input className="pl-9" placeholder="Buscar paciente ou responsável..." />
         </div>
-        <Button variant="outline" size="sm">Todas espécies</Button>
+        <Button variant="outline" size="sm">Todas faixas etárias</Button>
         <Button variant="outline" size="sm">Todas prioridades</Button>
       </div>
 

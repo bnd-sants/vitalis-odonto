@@ -80,7 +80,7 @@ function Recepcao() {
       <div className="grid gap-3 md:grid-cols-4">
         <Stat label="Triagens online" value={counts.pendentes + counts.urgencias} Icon={Stethoscope} tone="primary" />
         <Stat label="Pacientes aguardando" value={counts.pendentes} Icon={Users} />
-        <Stat label="Veterinários disponíveis" value={4} Icon={UserCheck} tone="success" />
+        <Stat label="Médicos disponíveis" value={4} Icon={UserCheck} tone="success" />
         <Stat label="Em atendimento" value={2} Icon={Stethoscope} />
       </div>
 
@@ -108,7 +108,7 @@ function Recepcao() {
             <Input
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar animal, tutor ou protocolo"
+              placeholder="Buscar paciente, responsável ou protocolo"
               className="pl-8"
             />
           </div>
@@ -127,8 +127,8 @@ function Recepcao() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Animal</TableHead>
-                <TableHead>Tutor</TableHead>
+                <TableHead>Paciente</TableHead>
+                <TableHead>Responsável</TableHead>
                 <TableHead>Canal</TableHead>
                 <TableHead>Sugestão</TableHead>
                 <TableHead>Espera</TableHead>

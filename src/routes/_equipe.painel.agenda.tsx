@@ -180,7 +180,7 @@ function AgendaPage() {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               className="pl-9"
-              placeholder="Buscar tutor, animal ou protocolo..."
+              placeholder="Buscar responsável, paciente ou protocolo..."
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
             />
@@ -299,7 +299,7 @@ function AgendaPage() {
                       </div>
                       <StatusBadge status={a.status ?? "pendente"} />
                     </div>
-                    <div className="mt-1 truncate text-sm font-medium">{a.animalNome ?? "Animal"} · {a.tutorNome ?? "Tutor"}</div>
+                    <div className="mt-1 truncate text-sm font-medium">{a.animalNome ?? "Paciente"} · {a.tutorNome ?? "Responsável"}</div>
                     <div className="mt-0.5 truncate text-xs text-muted-foreground">
                       {a.especialidadeNome} · {a.profissionalNome ?? "Profissional"}
                     </div>
@@ -317,7 +317,7 @@ function AgendaPage() {
             <>
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
-                  <span>{selecionado.animalNome ?? "Animal"}</span>
+                  <span>{selecionado.animalNome ?? "Paciente"}</span>
                   <StatusBadge status={selecionado.status ?? "pendente"} />
                 </DialogTitle>
                 <DialogDescription>
@@ -325,7 +325,7 @@ function AgendaPage() {
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-2 text-sm">
-                <Linha k="Tutor" v={selecionado.tutorNome ?? "—"} />
+                <Linha k="Responsável" v={selecionado.tutorNome ?? "—"} />
                 <Linha k="Especialidade" v={selecionado.especialidadeNome} />
                 <Linha k="Profissional" v={selecionado.profissionalNome ?? "—"} />
                 <Linha
@@ -525,7 +525,7 @@ function NovoAgendamentoDialog({
 
   const submit = () => {
     if (!tutor.trim() || !animal.trim() || !vetId || !hora) {
-      setErro("Preencha tutor, animal, profissional e horário.");
+      setErro("Preencha responsável, paciente, profissional e horário.");
       return;
     }
     const v = medicos.find((x) => x.id === vetId)!;
@@ -538,8 +538,8 @@ function NovoAgendamentoDialog({
       profissionalId: v.id,
       profissionalNome: v.nome,
       unidadeId: v.unidadeId,
-      tutorNome: tutor.trim(),
-      animalNome: animal.trim(),
+      tutorNome: responsável.trim(),
+      animalNome: paciente.trim(),
       duracaoMin: 30,
       observacoes: obs.trim() || undefined,
     });
@@ -555,8 +555,8 @@ function NovoAgendamentoDialog({
         </DialogHeader>
         <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Campo label="Tutor"><Input value={tutor} onChange={(e) => setTutor(e.target.value)} placeholder="Nome do tutor" /></Campo>
-            <Campo label="Animal"><Input value={animal} onChange={(e) => setAnimal(e.target.value)} placeholder="Nome do animal" /></Campo>
+            <Campo label="Responsável"><Input value={tutor} onChange={(e) => setTutor(e.target.value)} placeholder="Nome do responsável" /></Campo>
+            <Campo label="Paciente"><Input value={animal} onChange={(e) => setAnimal(e.target.value)} placeholder="Nome do paciente" /></Campo>
           </div>
           <Campo label="Profissional">
             <Select value={vetId} onValueChange={setVetId}>

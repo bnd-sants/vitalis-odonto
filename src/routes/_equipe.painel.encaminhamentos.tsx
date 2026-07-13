@@ -26,7 +26,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   User,
-  Cat,
   Building2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -46,7 +45,7 @@ interface Encaminhamento {
   protocolo: string;
   paciente: string;
   especie: Faixa | "outro";
-  tutor: string;
+  responsável: string;
   origemId: string;
   destinoId: string;
   especialidade: string;
@@ -78,7 +77,7 @@ function fromTriagem(t: Triagem): Encaminhamento {
     protocolo: t.protocolo,
     paciente: t.animal.nome,
     especie: t.animal.especie,
-    tutor: t.tutor.nome,
+    responsável: t.tutor.nome,
     origemId,
     destinoId: destino?.id ?? origemId,
     especialidade: nomeEspecialidade(String(t.sugestao)),
@@ -205,7 +204,7 @@ function Encaminhamentos() {
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               className="pl-9"
-              placeholder="Buscar protocolo, paciente, tutor ou especialidade..."
+              placeholder="Buscar protocolo, paciente, responsável ou especialidade..."
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
             />

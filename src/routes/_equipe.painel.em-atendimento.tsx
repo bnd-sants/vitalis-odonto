@@ -20,13 +20,13 @@ const prioridadeMap: Record<Prioridade, { dot: string; label: string }> = {
 };
 
 const pacientes: Array<{
-  nome: string; especie: string; tutor: string; vet: string; esp: string;
+  nome: string; especie: string; responsável: string; vet: string; esp: string;
   inicio: string; duracao: string; status: string; prioridade: Prioridade;
 }> = [
-  { nome: "Rex", especie: "adulto", tutor: "Maria Silva", vet: "Dr. Ricardo Silva", esp: "Ortopedia", inicio: "10:45", duracao: "15 min", status: "procedimento", prioridade: "laranja" },
-  { nome: "Luna", especie: "crianca", tutor: "João Souza", vet: "Dra. Ana Mendes", esp: "Clínica Geral", inicio: "10:30", duracao: "30 min", status: "atendimento", prioridade: "verde" },
-  { nome: "Thor", especie: "adulto", tutor: "Ana Oliveira", vet: "Dr. Marcos Souza", esp: "Cardiologia", inicio: "10:15", duracao: "45 min", status: "exames", prioridade: "vermelho" },
-  { nome: "Bidu", especie: "adulto", tutor: "Carlos Mendes", vet: "Dra. Juliana Pires", esp: "Nefrologia", inicio: "09:50", duracao: "70 min", status: "atendimento", prioridade: "amarelo" },
+  { nome: "Rex", especie: "adulto", responsável: "Maria Silva", vet: "Dr. Ricardo Silva", esp: "Ortopedia", inicio: "10:45", duracao: "15 min", status: "procedimento", prioridade: "laranja" },
+  { nome: "Luna", especie: "crianca", responsável: "João Souza", vet: "Dra. Ana Mendes", esp: "Clínica Geral", inicio: "10:30", duracao: "30 min", status: "atendimento", prioridade: "verde" },
+  { nome: "Thor", especie: "adulto", responsável: "Ana Oliveira", vet: "Dr. Marcos Souza", esp: "Cardiologia", inicio: "10:15", duracao: "45 min", status: "exames", prioridade: "vermelho" },
+  { nome: "Bidu", especie: "adulto", responsável: "Carlos Mendes", vet: "Dra. Juliana Pires", esp: "Nefrologia", inicio: "09:50", duracao: "70 min", status: "atendimento", prioridade: "amarelo" },
 ];
 
 function EmAtendimento() {
@@ -43,7 +43,7 @@ function EmAtendimento() {
         Pacientes em Atendimento
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Acompanhe e gerencie os atendimentos veterinários em andamento na unidade.
+        Acompanhe e gerencie os atendimentos médicos em andamento na unidade.
       </p>
 
       {/* Banner de última chamada */}
@@ -88,10 +88,10 @@ function EmAtendimento() {
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[240px]">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input className="pl-9" placeholder="Buscar paciente, tutor ou veterinário..." />
+            <Input className="pl-9" placeholder="Buscar paciente, responsável ou médico..." />
           </div>
           <Button variant="outline" size="sm"><Filter className="mr-1.5 h-3.5 w-3.5" /> Especialidade</Button>
-          <Button variant="outline" size="sm"><Stethoscope className="mr-1.5 h-3.5 w-3.5" /> Veterinário</Button>
+          <Button variant="outline" size="sm"><Stethoscope className="mr-1.5 h-3.5 w-3.5" /> Médico</Button>
           <Button variant="outline" size="sm"><Filter className="mr-1.5 h-3.5 w-3.5" /> Status</Button>
         </div>
       </div>
@@ -110,8 +110,8 @@ function EmAtendimento() {
         <table className="w-full">
           <thead className="border-b border-border text-left text-[11px] font-semibold uppercase tracking-wider text-text-soft">
             <tr>
-              <th className="px-4 py-3">Paciente & Tutor</th>
-              <th className="px-4 py-3">Veterinário</th>
+              <th className="px-4 py-3">Paciente & Responsável</th>
+              <th className="px-4 py-3">Médico</th>
               <th className="px-4 py-3">Início / Duração</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3 text-right">Ações</th>
@@ -136,7 +136,7 @@ function EmAtendimento() {
                           />
                           <span className="font-semibold text-text-strong">{p.nome}</span>
                         </span>
-                        <span className="text-xs text-text-soft">Tutor: {p.tutor}</span>
+                        <span className="text-xs text-text-soft">Responsável: {p.tutor}</span>
                       </span>
                     </span>
                   </td>

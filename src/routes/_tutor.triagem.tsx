@@ -157,14 +157,14 @@ function Triagem() {
     try {
       await new Promise((r) => setTimeout(r, 700));
       const t = adicionarTriagem({
-        animal: {
+        paciente: {
           nome: pacienteNome,
           especie: (faixa || "adulto") as "adulto" | "crianca" | "idoso",
           raca: `${faixa || "adulto"} ${idadeValor} anos`,
           sexo: sexo || "masculino",
           idade: `${idadeValor} anos`,
         },
-        tutor: { nome: respNome, telefone: respTel },
+        responsável: { nome: respNome, telefone: respTel },
         canal: "online",
         etapas: {
           sintomas: ids, observacoes: obs, chipsIA: ids,

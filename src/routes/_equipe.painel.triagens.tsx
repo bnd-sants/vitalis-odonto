@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Wifi, Clock, Stethoscope, CheckCircle2, AlertTriangle, Search, Filter, PawPrint, Cat, ChevronLeft, ChevronRight } from "lucide-react";
+import { Wifi, Clock, Stethoscope, CheckCircle2, AlertTriangle, Search, Filter, User, ChevronLeft, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useVitalisStore } from "@/data/store";
@@ -54,7 +54,7 @@ function TriagensOnline() {
         <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input className="pl-9" placeholder="Buscar por tutor, paciente ou protocolo..." />
+            <Input className="pl-9" placeholder="Buscar por responsável, paciente ou protocolo..." />
           </div>
           <Button variant="outline" size="sm"><Filter className="mr-1.5 h-3.5 w-3.5" /> Especialidade</Button>
           <Button variant="outline" size="sm"><Filter className="mr-1.5 h-3.5 w-3.5" /> Prioridade</Button>
@@ -67,7 +67,7 @@ function TriagensOnline() {
               <tr>
                 <th className="px-4 py-3">Protocolo</th>
                 <th className="px-4 py-3">Paciente</th>
-                <th className="px-4 py-3">Tutor</th>
+                <th className="px-4 py-3">Responsável</th>
                 <th className="px-4 py-3">Especialidade</th>
                 <th className="px-4 py-3">Data/Hora</th>
                 <th className="px-4 py-3">Prioridade</th>
@@ -77,7 +77,7 @@ function TriagensOnline() {
             <tbody className="divide-y divide-border text-sm">
               {linhas.map((t, i) => {
                 const urgente = t.prioridade === "alta" || t.status === "urgencia";
-                const Icone = t.animal.especie === "crianca" ? Cat : PawPrint;
+                const Icone = t.animal.User;
                 const hora = new Date(t.criadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
                 return (
                   <tr key={t.id} className="hover:bg-muted/30">
@@ -93,7 +93,7 @@ function TriagensOnline() {
                           <Icone className="h-3.5 w-3.5" />
                         </span>
                         <span className="font-medium text-text-strong">{t.animal.nome}</span>
-                        <span className="text-text-soft">({t.animal.especie === "adulto" ? "Cão" : t.animal.especie === "crianca" ? "Gato" : "Animal"})</span>
+                        <span className="text-text-soft">({t.animal.especie === "adulto" ? "Cão" : t.animal.especie === "crianca" ? "Gato" : "Paciente"})</span>
                       </span>
                     </td>
                     <td className="px-4 py-3 text-text-strong">{t.tutor.nome}</td>
