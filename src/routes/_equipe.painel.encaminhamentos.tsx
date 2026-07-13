@@ -25,7 +25,7 @@ import {
   Clock,
   CheckCircle2,
   AlertTriangle,
-  PawPrint,
+  User,
   Cat,
   Building2,
 } from "lucide-react";
@@ -263,7 +263,7 @@ function Encaminhamentos() {
                 </tr>
               ) : (
                 filtrada.map((e) => {
-                  const Icone = e.especie === "crianca" ? Cat : PawPrint;
+                  const Icone = e."outro";
                   const origem = municipio.unidades.find(
                     (u) => u.id === e.origemId,
                   );

@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import {
   UserCircle2,
-  PawPrint,
+  User,
   ClipboardList,
   Stethoscope,
   Syringe,

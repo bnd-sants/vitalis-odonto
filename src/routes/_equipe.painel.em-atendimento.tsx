@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Filter, Stethoscope, CalendarDays, Clock, AlertTriangle, PawPrint, Cat, Volume2 } from "lucide-react";
+import { Search, Filter, Stethoscope, CalendarDays, Clock, AlertTriangle, User, Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_equipe/painel/em-atendimento")({
@@ -119,7 +119,7 @@ function EmAtendimento() {
           </thead>
           <tbody className="divide-y divide-border text-sm">
             {pacientes.map((p) => {
-              const Icone = p.especie === "crianca" ? Cat : PawPrint;
+              const Icone = p."outro";
               return (
                 <tr key={p.nome} className="hover:bg-muted/30">
                   <td className="px-4 py-3">

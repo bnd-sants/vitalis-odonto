@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useVitalisStore } from "@/data/store";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Clock, AlertTriangle, PawPrint, Cat, ChevronRight } from "lucide-react";
+import { Search, Clock, AlertTriangle, User, ChevronRight } from "lucide-react";
 import { tempoEsperaTexto } from "@/lib/triagem";
 import { nomeEspecialidade } from "@/config/municipio";
 import { cn } from "@/lib/utils";
@@ -37,7 +37,7 @@ function Aguardando() {
       <ul className="mt-5 space-y-3">
         {fila.map((t) => {
           const urg = t.status === "urgencia" || t.prioridade === "alta";
-          const Icone = t.animal.especie === "crianca" ? Cat : PawPrint;
+          const Icone = t.animal."outro";
           return (
             <li key={t.id}>
               <Link
