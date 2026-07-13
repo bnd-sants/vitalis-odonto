@@ -17,6 +17,7 @@ import { Route as TutorMeusAtendimentosRouteImport } from './routes/_tutor.meus-
 import { Route as TutorInformacoesRouteImport } from './routes/_tutor.informacoes'
 import { Route as TutorIdentificacaoRouteImport } from './routes/_tutor.identificacao'
 import { Route as TutorAgendarRouteImport } from './routes/_tutor.agendar'
+import { Route as TutorTriagemResultadoRouteImport } from './routes/_tutor.triagem.resultado'
 import { Route as TutorAtendimentoIdRouteImport } from './routes/_tutor.atendimento.$id'
 import { Route as TutorAgendarConfirmacaoRouteImport } from './routes/_tutor.agendar.confirmacao'
 
@@ -59,6 +60,11 @@ const TutorAgendarRoute = TutorAgendarRouteImport.update({
   path: '/agendar',
   getParentRoute: () => TutorRoute,
 } as any)
+const TutorTriagemResultadoRoute = TutorTriagemResultadoRouteImport.update({
+  id: '/resultado',
+  path: '/resultado',
+  getParentRoute: () => TutorTriagemRoute,
+} as any)
 const TutorAtendimentoIdRoute = TutorAtendimentoIdRouteImport.update({
   id: '/atendimento/$id',
   path: '/atendimento/$id',
@@ -76,21 +82,23 @@ export interface FileRoutesByFullPath {
   '/identificacao': typeof TutorIdentificacaoRoute
   '/informacoes': typeof TutorInformacoesRoute
   '/meus-atendimentos': typeof TutorMeusAtendimentosRoute
-  '/triagem': typeof TutorTriagemRoute
+  '/triagem': typeof TutorTriagemRouteWithChildren
   '/unidades': typeof TutorUnidadesRoute
   '/agendar/confirmacao': typeof TutorAgendarConfirmacaoRoute
   '/atendimento/$id': typeof TutorAtendimentoIdRoute
+  '/triagem/resultado': typeof TutorTriagemResultadoRoute
 }
 export interface FileRoutesByTo {
   '/agendar': typeof TutorAgendarRouteWithChildren
   '/identificacao': typeof TutorIdentificacaoRoute
   '/informacoes': typeof TutorInformacoesRoute
   '/meus-atendimentos': typeof TutorMeusAtendimentosRoute
-  '/triagem': typeof TutorTriagemRoute
+  '/triagem': typeof TutorTriagemRouteWithChildren
   '/unidades': typeof TutorUnidadesRoute
   '/': typeof TutorIndexRoute
   '/agendar/confirmacao': typeof TutorAgendarConfirmacaoRoute
   '/atendimento/$id': typeof TutorAtendimentoIdRoute
+  '/triagem/resultado': typeof TutorTriagemResultadoRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -99,11 +107,12 @@ export interface FileRoutesById {
   '/_tutor/identificacao': typeof TutorIdentificacaoRoute
   '/_tutor/informacoes': typeof TutorInformacoesRoute
   '/_tutor/meus-atendimentos': typeof TutorMeusAtendimentosRoute
-  '/_tutor/triagem': typeof TutorTriagemRoute
+  '/_tutor/triagem': typeof TutorTriagemRouteWithChildren
   '/_tutor/unidades': typeof TutorUnidadesRoute
   '/_tutor/': typeof TutorIndexRoute
   '/_tutor/agendar/confirmacao': typeof TutorAgendarConfirmacaoRoute
   '/_tutor/atendimento/$id': typeof TutorAtendimentoIdRoute
+  '/_tutor/triagem/resultado': typeof TutorTriagemResultadoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -117,6 +126,7 @@ export interface FileRouteTypes {
     | '/unidades'
     | '/agendar/confirmacao'
     | '/atendimento/$id'
+    | '/triagem/resultado'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/agendar'
@@ -128,6 +138,7 @@ export interface FileRouteTypes {
     | '/'
     | '/agendar/confirmacao'
     | '/atendimento/$id'
+    | '/triagem/resultado'
   id:
     | '__root__'
     | '/_tutor'
@@ -140,6 +151,7 @@ export interface FileRouteTypes {
     | '/_tutor/'
     | '/_tutor/agendar/confirmacao'
     | '/_tutor/atendimento/$id'
+    | '/_tutor/triagem/resultado'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -204,6 +216,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TutorAgendarRouteImport
       parentRoute: typeof TutorRoute
     }
+    '/_tutor/triagem/resultado': {
+      id: '/_tutor/triagem/resultado'
+      path: '/resultado'
+      fullPath: '/triagem/resultado'
+      preLoaderRoute: typeof TutorTriagemResultadoRouteImport
+      parentRoute: typeof TutorTriagemRoute
+    }
     '/_tutor/atendimento/$id': {
       id: '/_tutor/atendimento/$id'
       path: '/atendimento/$id'
@@ -233,12 +252,24 @@ const TutorAgendarRouteWithChildren = TutorAgendarRoute._addFileChildren(
   TutorAgendarRouteChildren,
 )
 
+interface TutorTriagemRouteChildren {
+  TutorTriagemResultadoRoute: typeof TutorTriagemResultadoRoute
+}
+
+const TutorTriagemRouteChildren: TutorTriagemRouteChildren = {
+  TutorTriagemResultadoRoute: TutorTriagemResultadoRoute,
+}
+
+const TutorTriagemRouteWithChildren = TutorTriagemRoute._addFileChildren(
+  TutorTriagemRouteChildren,
+)
+
 interface TutorRouteChildren {
   TutorAgendarRoute: typeof TutorAgendarRouteWithChildren
   TutorIdentificacaoRoute: typeof TutorIdentificacaoRoute
   TutorInformacoesRoute: typeof TutorInformacoesRoute
   TutorMeusAtendimentosRoute: typeof TutorMeusAtendimentosRoute
-  TutorTriagemRoute: typeof TutorTriagemRoute
+  TutorTriagemRoute: typeof TutorTriagemRouteWithChildren
   TutorUnidadesRoute: typeof TutorUnidadesRoute
   TutorIndexRoute: typeof TutorIndexRoute
   TutorAtendimentoIdRoute: typeof TutorAtendimentoIdRoute
@@ -249,7 +280,7 @@ const TutorRouteChildren: TutorRouteChildren = {
   TutorIdentificacaoRoute: TutorIdentificacaoRoute,
   TutorInformacoesRoute: TutorInformacoesRoute,
   TutorMeusAtendimentosRoute: TutorMeusAtendimentosRoute,
-  TutorTriagemRoute: TutorTriagemRoute,
+  TutorTriagemRoute: TutorTriagemRouteWithChildren,
   TutorUnidadesRoute: TutorUnidadesRoute,
   TutorIndexRoute: TutorIndexRoute,
   TutorAtendimentoIdRoute: TutorAtendimentoIdRoute,
