@@ -191,7 +191,7 @@ export function EquipeShell() {
             />
           </div>
           <div className="flex items-center gap-2">
-            <div className="hidden lg:block"><RoleSwitcher /></div>
+            <RoleSwitcher />
             <button
               type="button"
               className="relative grid h-9 w-9 place-items-center rounded-full text-muted-foreground hover:bg-muted"

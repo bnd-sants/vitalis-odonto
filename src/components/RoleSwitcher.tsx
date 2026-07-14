@@ -29,7 +29,7 @@ export function RoleSwitcher() {
   };
 
   return (
-    <div className="hidden items-center gap-2 lg:flex">
+    <div className="flex items-center gap-2">
       <span className="text-[11px] font-semibold uppercase tracking-wider text-text-soft">Protótipo</span>
       <DropdownMenu>
         <DropdownMenuTrigger className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-text-strong hover:bg-muted">
