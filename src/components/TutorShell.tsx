@@ -2,6 +2,7 @@ import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Menu } from "lucide-react";
+import { RoleSwitcher } from "@/components/RoleSwitcher";
 import { useState } from "react";
 import { municipio } from "@/config/municipio";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,7 @@ export function TutorShell() {
             ))}
           </nav>
           <div className="flex items-center gap-2">
+            <RoleSwitcher />
             <Button asChild size="sm" className="hidden sm:inline-flex">
               <Link to="/triagem">Iniciar triagem</Link>
             </Button>
