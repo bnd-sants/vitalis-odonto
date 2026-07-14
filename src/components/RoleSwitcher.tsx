@@ -19,7 +19,7 @@ const opcoes: { id: Papel; label: string; descricao: string; destino: string; Ic
 
 export function RoleSwitcher() {
   const navigate = useNavigate();
-  const setPapel = useVitalisStore((s) => s.setPapel);
+  const { setPapel } = useVitalisStore();
   const atual = useResolvedPapel();
   const opcaoAtual = opcoes.find((o) => o.id === atual) ?? opcoes[0];
 
