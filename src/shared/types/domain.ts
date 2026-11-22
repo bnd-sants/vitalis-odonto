@@ -1,0 +1,206 @@
+// Contratos normativos de domínio — Vitalis Odonto (docs/ai-context-pack/04-dados.md)
+// Transporte neutro; ISO UTC em timestamptz.
+
+export type ID = string;
+export type ISODateTime = string;
+export type LocalDate = string; // YYYY-MM-DD, sem timezone
+export type Cents = number & { readonly __brand: "Cents" }; // safe integer >= 0
+
+export interface Entity {
+  id: ID;
+  clinic_id: ID;
+  created_at: ISODateTime;
+}
+
+export interface MutableEntity extends Entity {
+  updated_at: ISODateTime;
+}
+
+export type UserRole = "dentista" | "recepcionista" | "gestor";
+
+export interface Clinic {
+  id: ID;
+  name: string;
+  timezone: "America/Sao_Paulo";
+  created_at: ISODateTime;
+}
+
+export interface Chair extends MutableEntity {
+  name: string;
+  active: boolean;
+}
+
+export interface User extends MutableEntity {
+  auth_id: ID;
+  full_name: string;
+  email: string;
+  roles: UserRole[];
+  cro?: string; // obrigatório se roles contém dentista
+  active: boolean;
+}
+
+export interface Guardian {
+  full_name: string;
+  relationship: string;
+  phone_e164: string;
+  cpf?: string;
+}
+
+export interface Patient extends MutableEntity {
+  created_by: ID;
+  full_name: string;
+  cpf?: string;
+  birth_date: LocalDate;
+  phone_e164: string;
+  email?: string;
+  address?: string;
+  guardian?: Guardian;
+  active: boolean;
+  // guardian obrigatório para menor/incapaz; não duplicar alertas clínicos aqui
+}
+
+export type AppointmentStatus =
+  "agendado" | "confirmado" | "em_atendimento" | "concluido" | "faltou" | "cancelado";
+
+export interface Appointment extends MutableEntity {
+  created_by: ID;
+  patient_id: ID;
+  dentist_id: ID;
+  chair_id: ID;
+  starts_at: ISODateTime;
+  ends_at: ISODateTime;
+  status: AppointmentStatus;
+  reason?: string;
+  notes?: string;
+  arrived_at?: ISODateTime;
+  whatsapp_clicked_at?: ISODateTime;
+}
+
+export type TriState = "sim" | "nao" | "desconhecido";
+export type PregnancyStatus = TriState | "nao_se_aplica";
+
+export interface Allergy {
+  substance: string;
+  reaction?: string;
+  active: boolean;
+}
+
+export interface Medication {
+  name: string;
+  dosage?: string;
+  active: boolean;
+}
+
+export interface Anamnesis extends Entity {
+  patient_id: ID;
+  author_id: ID;
+  version: number;
+  is_current: boolean;
+  chief_complaint: string;
+  allergies: Allergy[];
+  medications: Medication[];
+  hypertension: TriState;
+  diabetes: TriState;
+  uses_anticoagulants: TriState;
+  pregnancy: PregnancyStatus;
+  medical_history?: string;
+  dental_history?: string;
+  notes?: string;
+}
+
+export interface ClinicalEvolution extends Entity {
+  patient_id: ID;
+  appointment_id?: ID;
+  author_id: ID;
+  subjective: string;
+  objective: string;
+  assessment: string;
+  plan: string;
+  supersedes_id?: ID; // adendo; original permanece imutável
+}
+
+export type ToothFDI = string & { readonly __brand: "ToothFDI" };
+export const isToothFDI = (v: string): v is ToothFDI => /^([1-4][1-8]|[5-8][1-5])$/.test(v);
+
+export type ToothFace = "V" | "L/P" | "M" | "D" | "O/I";
+
+export type ToothCondition =
+  "higido" | "cariado" | "restaurado" | "ausente" | "canal_endodontia" | "implante";
+
+export type OdontogramVisualState = ToothCondition | "procedimento_planejado";
+
+export interface OdontogramRecord extends Entity {
+  patient_id: ID;
+  created_by: ID;
+  tooth_fdi: ToothFDI;
+  faces: ToothFace[];
+  whole_tooth: boolean;
+  state: ToothCondition;
+  active: boolean;
+  ended_at?: ISODateTime;
+  notes?: string;
+  supersedes_id?: ID;
+}
+
+export type TreatmentPlanStatus = "rascunho" | "aprovado" | "em_execucao" | "concluido";
+export type TreatmentItemStatus = "planejado" | "em_execucao" | "concluido" | "cancelado";
+
+export interface TreatmentPlan extends MutableEntity {
+  patient_id: ID;
+  dentist_id: ID;
+  created_by: ID;
+  status: TreatmentPlanStatus;
+  subtotal_cents: Cents;
+  discount_cents: Cents;
+  total_cents: Cents;
+  valid_until?: LocalDate;
+  approved_by?: ID;
+  approved_at?: ISODateTime;
+}
+
+export interface TreatmentItem extends Entity {
+  treatment_plan_id: ID;
+  odontogram_record_id?: ID;
+  clinical_evolution_id?: ID;
+  procedure_code: string;
+  procedure_name: string;
+  tooth_fdi?: ToothFDI;
+  faces: ToothFace[]; // [] para procedimento sem face
+  quantity: number;
+  unit_price_cents: Cents;
+  status: TreatmentItemStatus;
+  completed_at?: ISODateTime;
+}
+
+export interface ProcedureDefinition {
+  // catálogo local; item guarda snapshot
+  code: string;
+  name: string;
+  default_price_cents: Cents;
+  default_duration_min: number;
+  requires_tooth: boolean;
+  requires_faces: boolean;
+}
+
+export type TransactionKind = "receita" | "despesa";
+export type TransactionStatus = "pendente" | "pago" | "cancelado";
+export type PaymentMethod = "pix" | "cartao" | "dinheiro";
+
+export interface Transaction extends MutableEntity {
+  patient_id?: ID;
+  treatment_plan_id?: ID;
+  treatment_item_id?: ID;
+  created_by: ID;
+  kind: TransactionKind;
+  status: TransactionStatus;
+  description: string;
+  category: string;
+  amount_cents: Cents;
+  due_date: LocalDate;
+  paid_at?: ISODateTime;
+  payment_method?: PaymentMethod;
+  installment_no?: number;
+  installment_count?: number;
+  cancelled_at?: ISODateTime;
+  cancel_reason?: string;
+}

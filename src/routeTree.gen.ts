@@ -9,46 +9,46 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as TutorRouteImport } from './routes/_tutor'
 import { Route as EquipeRouteImport } from './routes/_equipe'
+import { Route as TutorRouteImport } from './routes/_tutor'
 import { Route as TutorIndexRouteImport } from './routes/_tutor.index'
-import { Route as TutorUnidadesRouteImport } from './routes/_tutor.unidades'
-import { Route as TutorTriagemRouteImport } from './routes/_tutor.triagem'
-import { Route as TutorMeusAtendimentosRouteImport } from './routes/_tutor.meus-atendimentos'
-import { Route as TutorInformacoesRouteImport } from './routes/_tutor.informacoes'
-import { Route as TutorIdentificacaoRouteImport } from './routes/_tutor.identificacao'
 import { Route as TutorAgendarRouteImport } from './routes/_tutor.agendar'
+import { Route as TutorIdentificacaoRouteImport } from './routes/_tutor.identificacao'
+import { Route as TutorInformacoesRouteImport } from './routes/_tutor.informacoes'
+import { Route as TutorMeusAtendimentosRouteImport } from './routes/_tutor.meus-atendimentos'
+import { Route as TutorTriagemRouteImport } from './routes/_tutor.triagem'
+import { Route as TutorUnidadesRouteImport } from './routes/_tutor.unidades'
 import { Route as EquipePainelIndexRouteImport } from './routes/_equipe.painel.index'
-import { Route as TutorTriagemResultadoRouteImport } from './routes/_tutor.triagem.resultado'
-import { Route as TutorAtendimentoIdRouteImport } from './routes/_tutor.atendimento.$id'
-import { Route as TutorAgendarConfirmacaoRouteImport } from './routes/_tutor.agendar.confirmacao'
-import { Route as EquipePainelValidacaoRouteImport } from './routes/_equipe.painel.validacao'
-import { Route as EquipePainelUnidadeMovelRouteImport } from './routes/_equipe.painel.unidade-movel'
-import { Route as EquipePainelTriagensRouteImport } from './routes/_equipe.painel.triagens'
-import { Route as EquipePainelRecepcaoRouteImport } from './routes/_equipe.painel.recepcao'
-import { Route as EquipePainelNovoCadastroRouteImport } from './routes/_equipe.painel.novo-cadastro'
-import { Route as EquipePainelMedicosRouteImport } from './routes/_equipe.painel.medicos'
-import { Route as EquipePainelLaboratorioRouteImport } from './routes/_equipe.painel.laboratorio'
-import { Route as EquipePainelInternacoesRouteImport } from './routes/_equipe.painel.internacoes'
-import { Route as EquipePainelImagemRouteImport } from './routes/_equipe.painel.imagem'
-import { Route as EquipePainelExamesRouteImport } from './routes/_equipe.painel.exames'
-import { Route as EquipePainelEstoqueRouteImport } from './routes/_equipe.painel.estoque'
-import { Route as EquipePainelEncaminhamentosRouteImport } from './routes/_equipe.painel.encaminhamentos'
-import { Route as EquipePainelEmAtendimentoRouteImport } from './routes/_equipe.painel.em-atendimento'
-import { Route as EquipePainelConfiguracoesRouteImport } from './routes/_equipe.painel.configuracoes'
-import { Route as EquipePainelAguardandoRouteImport } from './routes/_equipe.painel.aguardando'
-import { Route as EquipePainelAgendaRouteImport } from './routes/_equipe.painel.agenda'
 import { Route as EquipePainelAdminRouteImport } from './routes/_equipe.painel.admin'
+import { Route as EquipePainelAgendaRouteImport } from './routes/_equipe.painel.agenda'
+import { Route as EquipePainelAguardandoRouteImport } from './routes/_equipe.painel.aguardando'
+import { Route as EquipePainelConfiguracoesRouteImport } from './routes/_equipe.painel.configuracoes'
+import { Route as EquipePainelEmAtendimentoRouteImport } from './routes/_equipe.painel.em-atendimento'
+import { Route as EquipePainelEncaminhamentosRouteImport } from './routes/_equipe.painel.encaminhamentos'
+import { Route as EquipePainelEstoqueRouteImport } from './routes/_equipe.painel.estoque'
+import { Route as EquipePainelExamesRouteImport } from './routes/_equipe.painel.exames'
+import { Route as EquipePainelImagemRouteImport } from './routes/_equipe.painel.imagem'
+import { Route as EquipePainelInternacoesRouteImport } from './routes/_equipe.painel.internacoes'
+import { Route as EquipePainelLaboratorioRouteImport } from './routes/_equipe.painel.laboratorio'
+import { Route as EquipePainelMedicosRouteImport } from './routes/_equipe.painel.medicos'
+import { Route as EquipePainelNovoCadastroRouteImport } from './routes/_equipe.painel.novo-cadastro'
+import { Route as EquipePainelRecepcaoRouteImport } from './routes/_equipe.painel.recepcao'
+import { Route as EquipePainelTriagensRouteImport } from './routes/_equipe.painel.triagens'
+import { Route as EquipePainelUnidadeMovelRouteImport } from './routes/_equipe.painel.unidade-movel'
+import { Route as EquipePainelValidacaoRouteImport } from './routes/_equipe.painel.validacao'
+import { Route as TutorAgendarConfirmacaoRouteImport } from './routes/_tutor.agendar.confirmacao'
+import { Route as TutorAtendimentoIdRouteImport } from './routes/_tutor.atendimento.$id'
+import { Route as TutorTriagemResultadoRouteImport } from './routes/_tutor.triagem.resultado'
+import { Route as EquipePainelFichaIdRouteImport } from './routes/_equipe.painel.ficha.$id'
 import { Route as EquipePainelValidacaoIndexRouteImport } from './routes/_equipe.painel.validacao.index'
 import { Route as EquipePainelValidacaoIdRouteImport } from './routes/_equipe.painel.validacao.$id'
-import { Route as EquipePainelFichaIdRouteImport } from './routes/_equipe.painel.ficha.$id'
 
-const TutorRoute = TutorRouteImport.update({
-  id: '/_tutor',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const EquipeRoute = EquipeRouteImport.update({
   id: '/_equipe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TutorRoute = TutorRouteImport.update({
+  id: '/_tutor',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TutorIndexRoute = TutorIndexRouteImport.update({
@@ -56,24 +56,9 @@ const TutorIndexRoute = TutorIndexRouteImport.update({
   path: '/',
   getParentRoute: () => TutorRoute,
 } as any)
-const TutorUnidadesRoute = TutorUnidadesRouteImport.update({
-  id: '/unidades',
-  path: '/unidades',
-  getParentRoute: () => TutorRoute,
-} as any)
-const TutorTriagemRoute = TutorTriagemRouteImport.update({
-  id: '/triagem',
-  path: '/triagem',
-  getParentRoute: () => TutorRoute,
-} as any)
-const TutorMeusAtendimentosRoute = TutorMeusAtendimentosRouteImport.update({
-  id: '/meus-atendimentos',
-  path: '/meus-atendimentos',
-  getParentRoute: () => TutorRoute,
-} as any)
-const TutorInformacoesRoute = TutorInformacoesRouteImport.update({
-  id: '/informacoes',
-  path: '/informacoes',
+const TutorAgendarRoute = TutorAgendarRouteImport.update({
+  id: '/agendar',
+  path: '/agendar',
   getParentRoute: () => TutorRoute,
 } as any)
 const TutorIdentificacaoRoute = TutorIdentificacaoRouteImport.update({
@@ -81,9 +66,24 @@ const TutorIdentificacaoRoute = TutorIdentificacaoRouteImport.update({
   path: '/identificacao',
   getParentRoute: () => TutorRoute,
 } as any)
-const TutorAgendarRoute = TutorAgendarRouteImport.update({
-  id: '/agendar',
-  path: '/agendar',
+const TutorInformacoesRoute = TutorInformacoesRouteImport.update({
+  id: '/informacoes',
+  path: '/informacoes',
+  getParentRoute: () => TutorRoute,
+} as any)
+const TutorMeusAtendimentosRoute = TutorMeusAtendimentosRouteImport.update({
+  id: '/meus-atendimentos',
+  path: '/meus-atendimentos',
+  getParentRoute: () => TutorRoute,
+} as any)
+const TutorTriagemRoute = TutorTriagemRouteImport.update({
+  id: '/triagem',
+  path: '/triagem',
+  getParentRoute: () => TutorRoute,
+} as any)
+const TutorUnidadesRoute = TutorUnidadesRouteImport.update({
+  id: '/unidades',
+  path: '/unidades',
   getParentRoute: () => TutorRoute,
 } as any)
 const EquipePainelIndexRoute = EquipePainelIndexRouteImport.update({
@@ -91,82 +91,25 @@ const EquipePainelIndexRoute = EquipePainelIndexRouteImport.update({
   path: '/painel/',
   getParentRoute: () => EquipeRoute,
 } as any)
-const TutorTriagemResultadoRoute = TutorTriagemResultadoRouteImport.update({
-  id: '/resultado',
-  path: '/resultado',
-  getParentRoute: () => TutorTriagemRoute,
-} as any)
-const TutorAtendimentoIdRoute = TutorAtendimentoIdRouteImport.update({
-  id: '/atendimento/$id',
-  path: '/atendimento/$id',
-  getParentRoute: () => TutorRoute,
-} as any)
-const TutorAgendarConfirmacaoRoute = TutorAgendarConfirmacaoRouteImport.update({
-  id: '/confirmacao',
-  path: '/confirmacao',
-  getParentRoute: () => TutorAgendarRoute,
-} as any)
-const EquipePainelValidacaoRoute = EquipePainelValidacaoRouteImport.update({
-  id: '/painel/validacao',
-  path: '/painel/validacao',
+const EquipePainelAdminRoute = EquipePainelAdminRouteImport.update({
+  id: '/painel/admin',
+  path: '/painel/admin',
   getParentRoute: () => EquipeRoute,
 } as any)
-const EquipePainelUnidadeMovelRoute =
-  EquipePainelUnidadeMovelRouteImport.update({
-    id: '/painel/unidade-movel',
-    path: '/painel/unidade-movel',
-    getParentRoute: () => EquipeRoute,
-  } as any)
-const EquipePainelTriagensRoute = EquipePainelTriagensRouteImport.update({
-  id: '/painel/triagens',
-  path: '/painel/triagens',
+const EquipePainelAgendaRoute = EquipePainelAgendaRouteImport.update({
+  id: '/painel/agenda',
+  path: '/painel/agenda',
   getParentRoute: () => EquipeRoute,
 } as any)
-const EquipePainelRecepcaoRoute = EquipePainelRecepcaoRouteImport.update({
-  id: '/painel/recepcao',
-  path: '/painel/recepcao',
+const EquipePainelAguardandoRoute = EquipePainelAguardandoRouteImport.update({
+  id: '/painel/aguardando',
+  path: '/painel/aguardando',
   getParentRoute: () => EquipeRoute,
 } as any)
-const EquipePainelNovoCadastroRoute =
-  EquipePainelNovoCadastroRouteImport.update({
-    id: '/painel/novo-cadastro',
-    path: '/painel/novo-cadastro',
-    getParentRoute: () => EquipeRoute,
-  } as any)
-const EquipePainelMedicosRoute = EquipePainelMedicosRouteImport.update({
-  id: '/painel/medicos',
-  path: '/painel/medicos',
-  getParentRoute: () => EquipeRoute,
-} as any)
-const EquipePainelLaboratorioRoute = EquipePainelLaboratorioRouteImport.update({
-  id: '/painel/laboratorio',
-  path: '/painel/laboratorio',
-  getParentRoute: () => EquipeRoute,
-} as any)
-const EquipePainelInternacoesRoute = EquipePainelInternacoesRouteImport.update({
-  id: '/painel/internacoes',
-  path: '/painel/internacoes',
-  getParentRoute: () => EquipeRoute,
-} as any)
-const EquipePainelImagemRoute = EquipePainelImagemRouteImport.update({
-  id: '/painel/imagem',
-  path: '/painel/imagem',
-  getParentRoute: () => EquipeRoute,
-} as any)
-const EquipePainelExamesRoute = EquipePainelExamesRouteImport.update({
-  id: '/painel/exames',
-  path: '/painel/exames',
-  getParentRoute: () => EquipeRoute,
-} as any)
-const EquipePainelEstoqueRoute = EquipePainelEstoqueRouteImport.update({
-  id: '/painel/estoque',
-  path: '/painel/estoque',
-  getParentRoute: () => EquipeRoute,
-} as any)
-const EquipePainelEncaminhamentosRoute =
-  EquipePainelEncaminhamentosRouteImport.update({
-    id: '/painel/encaminhamentos',
-    path: '/painel/encaminhamentos',
+const EquipePainelConfiguracoesRoute =
+  EquipePainelConfiguracoesRouteImport.update({
+    id: '/painel/configuracoes',
+    path: '/painel/configuracoes',
     getParentRoute: () => EquipeRoute,
   } as any)
 const EquipePainelEmAtendimentoRoute =
@@ -175,25 +118,87 @@ const EquipePainelEmAtendimentoRoute =
     path: '/painel/em-atendimento',
     getParentRoute: () => EquipeRoute,
   } as any)
-const EquipePainelConfiguracoesRoute =
-  EquipePainelConfiguracoesRouteImport.update({
-    id: '/painel/configuracoes',
-    path: '/painel/configuracoes',
+const EquipePainelEncaminhamentosRoute =
+  EquipePainelEncaminhamentosRouteImport.update({
+    id: '/painel/encaminhamentos',
+    path: '/painel/encaminhamentos',
     getParentRoute: () => EquipeRoute,
   } as any)
-const EquipePainelAguardandoRoute = EquipePainelAguardandoRouteImport.update({
-  id: '/painel/aguardando',
-  path: '/painel/aguardando',
+const EquipePainelEstoqueRoute = EquipePainelEstoqueRouteImport.update({
+  id: '/painel/estoque',
+  path: '/painel/estoque',
   getParentRoute: () => EquipeRoute,
 } as any)
-const EquipePainelAgendaRoute = EquipePainelAgendaRouteImport.update({
-  id: '/painel/agenda',
-  path: '/painel/agenda',
+const EquipePainelExamesRoute = EquipePainelExamesRouteImport.update({
+  id: '/painel/exames',
+  path: '/painel/exames',
   getParentRoute: () => EquipeRoute,
 } as any)
-const EquipePainelAdminRoute = EquipePainelAdminRouteImport.update({
-  id: '/painel/admin',
-  path: '/painel/admin',
+const EquipePainelImagemRoute = EquipePainelImagemRouteImport.update({
+  id: '/painel/imagem',
+  path: '/painel/imagem',
+  getParentRoute: () => EquipeRoute,
+} as any)
+const EquipePainelInternacoesRoute = EquipePainelInternacoesRouteImport.update({
+  id: '/painel/internacoes',
+  path: '/painel/internacoes',
+  getParentRoute: () => EquipeRoute,
+} as any)
+const EquipePainelLaboratorioRoute = EquipePainelLaboratorioRouteImport.update({
+  id: '/painel/laboratorio',
+  path: '/painel/laboratorio',
+  getParentRoute: () => EquipeRoute,
+} as any)
+const EquipePainelMedicosRoute = EquipePainelMedicosRouteImport.update({
+  id: '/painel/medicos',
+  path: '/painel/medicos',
+  getParentRoute: () => EquipeRoute,
+} as any)
+const EquipePainelNovoCadastroRoute =
+  EquipePainelNovoCadastroRouteImport.update({
+    id: '/painel/novo-cadastro',
+    path: '/painel/novo-cadastro',
+    getParentRoute: () => EquipeRoute,
+  } as any)
+const EquipePainelRecepcaoRoute = EquipePainelRecepcaoRouteImport.update({
+  id: '/painel/recepcao',
+  path: '/painel/recepcao',
+  getParentRoute: () => EquipeRoute,
+} as any)
+const EquipePainelTriagensRoute = EquipePainelTriagensRouteImport.update({
+  id: '/painel/triagens',
+  path: '/painel/triagens',
+  getParentRoute: () => EquipeRoute,
+} as any)
+const EquipePainelUnidadeMovelRoute =
+  EquipePainelUnidadeMovelRouteImport.update({
+    id: '/painel/unidade-movel',
+    path: '/painel/unidade-movel',
+    getParentRoute: () => EquipeRoute,
+  } as any)
+const EquipePainelValidacaoRoute = EquipePainelValidacaoRouteImport.update({
+  id: '/painel/validacao',
+  path: '/painel/validacao',
+  getParentRoute: () => EquipeRoute,
+} as any)
+const TutorAgendarConfirmacaoRoute = TutorAgendarConfirmacaoRouteImport.update({
+  id: '/confirmacao',
+  path: '/confirmacao',
+  getParentRoute: () => TutorAgendarRoute,
+} as any)
+const TutorAtendimentoIdRoute = TutorAtendimentoIdRouteImport.update({
+  id: '/atendimento/$id',
+  path: '/atendimento/$id',
+  getParentRoute: () => TutorRoute,
+} as any)
+const TutorTriagemResultadoRoute = TutorTriagemResultadoRouteImport.update({
+  id: '/resultado',
+  path: '/resultado',
+  getParentRoute: () => TutorTriagemRoute,
+} as any)
+const EquipePainelFichaIdRoute = EquipePainelFichaIdRouteImport.update({
+  id: '/painel/ficha/$id',
+  path: '/painel/ficha/$id',
   getParentRoute: () => EquipeRoute,
 } as any)
 const EquipePainelValidacaoIndexRoute =
@@ -206,11 +211,6 @@ const EquipePainelValidacaoIdRoute = EquipePainelValidacaoIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => EquipePainelValidacaoRoute,
-} as any)
-const EquipePainelFichaIdRoute = EquipePainelFichaIdRouteImport.update({
-  id: '/painel/ficha/$id',
-  path: '/painel/ficha/$id',
-  getParentRoute: () => EquipeRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -424,18 +424,18 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/_tutor': {
-      id: '/_tutor'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof TutorRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_equipe': {
       id: '/_equipe'
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof EquipeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_tutor': {
+      id: '/_tutor'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof TutorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_tutor/': {
@@ -445,32 +445,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TutorIndexRouteImport
       parentRoute: typeof TutorRoute
     }
-    '/_tutor/unidades': {
-      id: '/_tutor/unidades'
-      path: '/unidades'
-      fullPath: '/unidades'
-      preLoaderRoute: typeof TutorUnidadesRouteImport
-      parentRoute: typeof TutorRoute
-    }
-    '/_tutor/triagem': {
-      id: '/_tutor/triagem'
-      path: '/triagem'
-      fullPath: '/triagem'
-      preLoaderRoute: typeof TutorTriagemRouteImport
-      parentRoute: typeof TutorRoute
-    }
-    '/_tutor/meus-atendimentos': {
-      id: '/_tutor/meus-atendimentos'
-      path: '/meus-atendimentos'
-      fullPath: '/meus-atendimentos'
-      preLoaderRoute: typeof TutorMeusAtendimentosRouteImport
-      parentRoute: typeof TutorRoute
-    }
-    '/_tutor/informacoes': {
-      id: '/_tutor/informacoes'
-      path: '/informacoes'
-      fullPath: '/informacoes'
-      preLoaderRoute: typeof TutorInformacoesRouteImport
+    '/_tutor/agendar': {
+      id: '/_tutor/agendar'
+      path: '/agendar'
+      fullPath: '/agendar'
+      preLoaderRoute: typeof TutorAgendarRouteImport
       parentRoute: typeof TutorRoute
     }
     '/_tutor/identificacao': {
@@ -480,11 +459,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TutorIdentificacaoRouteImport
       parentRoute: typeof TutorRoute
     }
-    '/_tutor/agendar': {
-      id: '/_tutor/agendar'
-      path: '/agendar'
-      fullPath: '/agendar'
-      preLoaderRoute: typeof TutorAgendarRouteImport
+    '/_tutor/informacoes': {
+      id: '/_tutor/informacoes'
+      path: '/informacoes'
+      fullPath: '/informacoes'
+      preLoaderRoute: typeof TutorInformacoesRouteImport
+      parentRoute: typeof TutorRoute
+    }
+    '/_tutor/meus-atendimentos': {
+      id: '/_tutor/meus-atendimentos'
+      path: '/meus-atendimentos'
+      fullPath: '/meus-atendimentos'
+      preLoaderRoute: typeof TutorMeusAtendimentosRouteImport
+      parentRoute: typeof TutorRoute
+    }
+    '/_tutor/triagem': {
+      id: '/_tutor/triagem'
+      path: '/triagem'
+      fullPath: '/triagem'
+      preLoaderRoute: typeof TutorTriagemRouteImport
+      parentRoute: typeof TutorRoute
+    }
+    '/_tutor/unidades': {
+      id: '/_tutor/unidades'
+      path: '/unidades'
+      fullPath: '/unidades'
+      preLoaderRoute: typeof TutorUnidadesRouteImport
       parentRoute: typeof TutorRoute
     }
     '/_equipe/painel/': {
@@ -494,130 +494,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EquipePainelIndexRouteImport
       parentRoute: typeof EquipeRoute
     }
-    '/_tutor/triagem/resultado': {
-      id: '/_tutor/triagem/resultado'
-      path: '/resultado'
-      fullPath: '/triagem/resultado'
-      preLoaderRoute: typeof TutorTriagemResultadoRouteImport
-      parentRoute: typeof TutorTriagemRoute
-    }
-    '/_tutor/atendimento/$id': {
-      id: '/_tutor/atendimento/$id'
-      path: '/atendimento/$id'
-      fullPath: '/atendimento/$id'
-      preLoaderRoute: typeof TutorAtendimentoIdRouteImport
-      parentRoute: typeof TutorRoute
-    }
-    '/_tutor/agendar/confirmacao': {
-      id: '/_tutor/agendar/confirmacao'
-      path: '/confirmacao'
-      fullPath: '/agendar/confirmacao'
-      preLoaderRoute: typeof TutorAgendarConfirmacaoRouteImport
-      parentRoute: typeof TutorAgendarRoute
-    }
-    '/_equipe/painel/validacao': {
-      id: '/_equipe/painel/validacao'
-      path: '/painel/validacao'
-      fullPath: '/painel/validacao'
-      preLoaderRoute: typeof EquipePainelValidacaoRouteImport
-      parentRoute: typeof EquipeRoute
-    }
-    '/_equipe/painel/unidade-movel': {
-      id: '/_equipe/painel/unidade-movel'
-      path: '/painel/unidade-movel'
-      fullPath: '/painel/unidade-movel'
-      preLoaderRoute: typeof EquipePainelUnidadeMovelRouteImport
-      parentRoute: typeof EquipeRoute
-    }
-    '/_equipe/painel/triagens': {
-      id: '/_equipe/painel/triagens'
-      path: '/painel/triagens'
-      fullPath: '/painel/triagens'
-      preLoaderRoute: typeof EquipePainelTriagensRouteImport
-      parentRoute: typeof EquipeRoute
-    }
-    '/_equipe/painel/recepcao': {
-      id: '/_equipe/painel/recepcao'
-      path: '/painel/recepcao'
-      fullPath: '/painel/recepcao'
-      preLoaderRoute: typeof EquipePainelRecepcaoRouteImport
-      parentRoute: typeof EquipeRoute
-    }
-    '/_equipe/painel/novo-cadastro': {
-      id: '/_equipe/painel/novo-cadastro'
-      path: '/painel/novo-cadastro'
-      fullPath: '/painel/novo-cadastro'
-      preLoaderRoute: typeof EquipePainelNovoCadastroRouteImport
-      parentRoute: typeof EquipeRoute
-    }
-    '/_equipe/painel/medicos': {
-      id: '/_equipe/painel/medicos'
-      path: '/painel/medicos'
-      fullPath: '/painel/medicos'
-      preLoaderRoute: typeof EquipePainelMedicosRouteImport
-      parentRoute: typeof EquipeRoute
-    }
-    '/_equipe/painel/laboratorio': {
-      id: '/_equipe/painel/laboratorio'
-      path: '/painel/laboratorio'
-      fullPath: '/painel/laboratorio'
-      preLoaderRoute: typeof EquipePainelLaboratorioRouteImport
-      parentRoute: typeof EquipeRoute
-    }
-    '/_equipe/painel/internacoes': {
-      id: '/_equipe/painel/internacoes'
-      path: '/painel/internacoes'
-      fullPath: '/painel/internacoes'
-      preLoaderRoute: typeof EquipePainelInternacoesRouteImport
-      parentRoute: typeof EquipeRoute
-    }
-    '/_equipe/painel/imagem': {
-      id: '/_equipe/painel/imagem'
-      path: '/painel/imagem'
-      fullPath: '/painel/imagem'
-      preLoaderRoute: typeof EquipePainelImagemRouteImport
-      parentRoute: typeof EquipeRoute
-    }
-    '/_equipe/painel/exames': {
-      id: '/_equipe/painel/exames'
-      path: '/painel/exames'
-      fullPath: '/painel/exames'
-      preLoaderRoute: typeof EquipePainelExamesRouteImport
-      parentRoute: typeof EquipeRoute
-    }
-    '/_equipe/painel/estoque': {
-      id: '/_equipe/painel/estoque'
-      path: '/painel/estoque'
-      fullPath: '/painel/estoque'
-      preLoaderRoute: typeof EquipePainelEstoqueRouteImport
-      parentRoute: typeof EquipeRoute
-    }
-    '/_equipe/painel/encaminhamentos': {
-      id: '/_equipe/painel/encaminhamentos'
-      path: '/painel/encaminhamentos'
-      fullPath: '/painel/encaminhamentos'
-      preLoaderRoute: typeof EquipePainelEncaminhamentosRouteImport
-      parentRoute: typeof EquipeRoute
-    }
-    '/_equipe/painel/em-atendimento': {
-      id: '/_equipe/painel/em-atendimento'
-      path: '/painel/em-atendimento'
-      fullPath: '/painel/em-atendimento'
-      preLoaderRoute: typeof EquipePainelEmAtendimentoRouteImport
-      parentRoute: typeof EquipeRoute
-    }
-    '/_equipe/painel/configuracoes': {
-      id: '/_equipe/painel/configuracoes'
-      path: '/painel/configuracoes'
-      fullPath: '/painel/configuracoes'
-      preLoaderRoute: typeof EquipePainelConfiguracoesRouteImport
-      parentRoute: typeof EquipeRoute
-    }
-    '/_equipe/painel/aguardando': {
-      id: '/_equipe/painel/aguardando'
-      path: '/painel/aguardando'
-      fullPath: '/painel/aguardando'
-      preLoaderRoute: typeof EquipePainelAguardandoRouteImport
+    '/_equipe/painel/admin': {
+      id: '/_equipe/painel/admin'
+      path: '/painel/admin'
+      fullPath: '/painel/admin'
+      preLoaderRoute: typeof EquipePainelAdminRouteImport
       parentRoute: typeof EquipeRoute
     }
     '/_equipe/painel/agenda': {
@@ -627,11 +508,137 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EquipePainelAgendaRouteImport
       parentRoute: typeof EquipeRoute
     }
-    '/_equipe/painel/admin': {
-      id: '/_equipe/painel/admin'
-      path: '/painel/admin'
-      fullPath: '/painel/admin'
-      preLoaderRoute: typeof EquipePainelAdminRouteImport
+    '/_equipe/painel/aguardando': {
+      id: '/_equipe/painel/aguardando'
+      path: '/painel/aguardando'
+      fullPath: '/painel/aguardando'
+      preLoaderRoute: typeof EquipePainelAguardandoRouteImport
+      parentRoute: typeof EquipeRoute
+    }
+    '/_equipe/painel/configuracoes': {
+      id: '/_equipe/painel/configuracoes'
+      path: '/painel/configuracoes'
+      fullPath: '/painel/configuracoes'
+      preLoaderRoute: typeof EquipePainelConfiguracoesRouteImport
+      parentRoute: typeof EquipeRoute
+    }
+    '/_equipe/painel/em-atendimento': {
+      id: '/_equipe/painel/em-atendimento'
+      path: '/painel/em-atendimento'
+      fullPath: '/painel/em-atendimento'
+      preLoaderRoute: typeof EquipePainelEmAtendimentoRouteImport
+      parentRoute: typeof EquipeRoute
+    }
+    '/_equipe/painel/encaminhamentos': {
+      id: '/_equipe/painel/encaminhamentos'
+      path: '/painel/encaminhamentos'
+      fullPath: '/painel/encaminhamentos'
+      preLoaderRoute: typeof EquipePainelEncaminhamentosRouteImport
+      parentRoute: typeof EquipeRoute
+    }
+    '/_equipe/painel/estoque': {
+      id: '/_equipe/painel/estoque'
+      path: '/painel/estoque'
+      fullPath: '/painel/estoque'
+      preLoaderRoute: typeof EquipePainelEstoqueRouteImport
+      parentRoute: typeof EquipeRoute
+    }
+    '/_equipe/painel/exames': {
+      id: '/_equipe/painel/exames'
+      path: '/painel/exames'
+      fullPath: '/painel/exames'
+      preLoaderRoute: typeof EquipePainelExamesRouteImport
+      parentRoute: typeof EquipeRoute
+    }
+    '/_equipe/painel/imagem': {
+      id: '/_equipe/painel/imagem'
+      path: '/painel/imagem'
+      fullPath: '/painel/imagem'
+      preLoaderRoute: typeof EquipePainelImagemRouteImport
+      parentRoute: typeof EquipeRoute
+    }
+    '/_equipe/painel/internacoes': {
+      id: '/_equipe/painel/internacoes'
+      path: '/painel/internacoes'
+      fullPath: '/painel/internacoes'
+      preLoaderRoute: typeof EquipePainelInternacoesRouteImport
+      parentRoute: typeof EquipeRoute
+    }
+    '/_equipe/painel/laboratorio': {
+      id: '/_equipe/painel/laboratorio'
+      path: '/painel/laboratorio'
+      fullPath: '/painel/laboratorio'
+      preLoaderRoute: typeof EquipePainelLaboratorioRouteImport
+      parentRoute: typeof EquipeRoute
+    }
+    '/_equipe/painel/medicos': {
+      id: '/_equipe/painel/medicos'
+      path: '/painel/medicos'
+      fullPath: '/painel/medicos'
+      preLoaderRoute: typeof EquipePainelMedicosRouteImport
+      parentRoute: typeof EquipeRoute
+    }
+    '/_equipe/painel/novo-cadastro': {
+      id: '/_equipe/painel/novo-cadastro'
+      path: '/painel/novo-cadastro'
+      fullPath: '/painel/novo-cadastro'
+      preLoaderRoute: typeof EquipePainelNovoCadastroRouteImport
+      parentRoute: typeof EquipeRoute
+    }
+    '/_equipe/painel/recepcao': {
+      id: '/_equipe/painel/recepcao'
+      path: '/painel/recepcao'
+      fullPath: '/painel/recepcao'
+      preLoaderRoute: typeof EquipePainelRecepcaoRouteImport
+      parentRoute: typeof EquipeRoute
+    }
+    '/_equipe/painel/triagens': {
+      id: '/_equipe/painel/triagens'
+      path: '/painel/triagens'
+      fullPath: '/painel/triagens'
+      preLoaderRoute: typeof EquipePainelTriagensRouteImport
+      parentRoute: typeof EquipeRoute
+    }
+    '/_equipe/painel/unidade-movel': {
+      id: '/_equipe/painel/unidade-movel'
+      path: '/painel/unidade-movel'
+      fullPath: '/painel/unidade-movel'
+      preLoaderRoute: typeof EquipePainelUnidadeMovelRouteImport
+      parentRoute: typeof EquipeRoute
+    }
+    '/_equipe/painel/validacao': {
+      id: '/_equipe/painel/validacao'
+      path: '/painel/validacao'
+      fullPath: '/painel/validacao'
+      preLoaderRoute: typeof EquipePainelValidacaoRouteImport
+      parentRoute: typeof EquipeRoute
+    }
+    '/_tutor/agendar/confirmacao': {
+      id: '/_tutor/agendar/confirmacao'
+      path: '/confirmacao'
+      fullPath: '/agendar/confirmacao'
+      preLoaderRoute: typeof TutorAgendarConfirmacaoRouteImport
+      parentRoute: typeof TutorAgendarRoute
+    }
+    '/_tutor/atendimento/$id': {
+      id: '/_tutor/atendimento/$id'
+      path: '/atendimento/$id'
+      fullPath: '/atendimento/$id'
+      preLoaderRoute: typeof TutorAtendimentoIdRouteImport
+      parentRoute: typeof TutorRoute
+    }
+    '/_tutor/triagem/resultado': {
+      id: '/_tutor/triagem/resultado'
+      path: '/resultado'
+      fullPath: '/triagem/resultado'
+      preLoaderRoute: typeof TutorTriagemResultadoRouteImport
+      parentRoute: typeof TutorTriagemRoute
+    }
+    '/_equipe/painel/ficha/$id': {
+      id: '/_equipe/painel/ficha/$id'
+      path: '/painel/ficha/$id'
+      fullPath: '/painel/ficha/$id'
+      preLoaderRoute: typeof EquipePainelFichaIdRouteImport
       parentRoute: typeof EquipeRoute
     }
     '/_equipe/painel/validacao/': {
@@ -647,13 +654,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/painel/validacao/$id'
       preLoaderRoute: typeof EquipePainelValidacaoIdRouteImport
       parentRoute: typeof EquipePainelValidacaoRoute
-    }
-    '/_equipe/painel/ficha/$id': {
-      id: '/_equipe/painel/ficha/$id'
-      path: '/painel/ficha/$id'
-      fullPath: '/painel/ficha/$id'
-      preLoaderRoute: typeof EquipePainelFichaIdRouteImport
-      parentRoute: typeof EquipeRoute
     }
   }
 }
@@ -775,3 +775,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

@@ -1,0 +1,403 @@
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type {
+  ClinicalEvolution,
+  Clinic,
+  OdontogramRecord,
+  Patient,
+  ToothFDI,
+  User,
+} from "@/shared/types/domain";
+import { toCents } from "@/shared/lib/money";
+import type { AuthSession } from "@/features/auth/api/auth.repository";
+import type { AnamnesisRepository } from "@/features/clinical/anamnesis/api/anamnesis.repository";
+import type { EvolutionsRepository } from "@/features/clinical/evolutions/api/evolutions.repository";
+import type { OdontogramRepository } from "@/features/odontogram/api/odontogram.repository";
+import type { TreatmentPlansRepository } from "@/features/treatment-plans/api/treatment-plans.repository";
+import { AppLayout } from "@/app/layouts/AppLayout";
+import { PatientLayout } from "@/app/layouts/PatientLayout";
+import { PrintLayout } from "@/app/layouts/PrintLayout";
+import { OdontogramPage } from "@/features/odontogram/pages/OdontogramPage";
+import { TreatmentPlanListPage } from "@/features/treatment-plans/pages/TreatmentPlanListPage";
+import { TreatmentPlanDetailPage } from "@/features/treatment-plans/pages/TreatmentPlanDetailPage";
+import { BudgetPrintView } from "@/features/treatment-plans/components/BudgetPrintView";
+
+const CLINIC: Clinic = {
+  id: "clinic-test",
+  name: "Vitalis Odonto Teste",
+  timezone: "America/Sao_Paulo",
+  created_at: "2026-01-10T12:00:00.000Z",
+};
+
+const DENTIST: User = {
+  id: "dent-1",
+  clinic_id: CLINIC.id,
+  auth_id: "auth-d1",
+  full_name: "Dra. Camila Rocha",
+  email: "camila@vitalis.test",
+  roles: ["dentista"],
+  cro: "CRO-PA 4120",
+  active: true,
+  created_at: "2026-01-10T12:00:00.000Z",
+  updated_at: "2026-01-10T12:00:00.000Z",
+};
+
+const RECEPTIONIST: User = {
+  id: "rec-1",
+  clinic_id: CLINIC.id,
+  auth_id: "auth-r1",
+  full_name: "Ana Recepção",
+  email: "ana@vitalis.test",
+  roles: ["recepcionista"],
+  active: true,
+  created_at: "2026-01-10T12:00:00.000Z",
+  updated_at: "2026-01-10T12:00:00.000Z",
+};
+
+const PATIENT: Patient = {
+  id: "pat-1",
+  clinic_id: CLINIC.id,
+  created_by: RECEPTIONIST.id,
+  full_name: "Mariana Figueiredo Nunes",
+  birth_date: "1991-04-18",
+  phone_e164: "+5591900000001",
+  active: true,
+  created_at: "2026-02-01T12:00:00.000Z",
+  updated_at: "2026-02-01T12:00:00.000Z",
+};
+
+const INITIAL_ODO_RECORDS: OdontogramRecord[] = [
+  {
+    id: "odo-caries-26",
+    clinic_id: CLINIC.id,
+    patient_id: PATIENT.id,
+    created_by: DENTIST.id,
+    tooth_fdi: "26" as ToothFDI,
+    faces: ["M", "O/I"],
+    whole_tooth: false,
+    state: "cariado",
+    active: true,
+    created_at: "2026-11-20T10:00:00.000Z",
+  },
+];
+
+const INITIAL_EVOLUTION: ClinicalEvolution = {
+  id: "evo-1",
+  clinic_id: CLINIC.id,
+  patient_id: PATIENT.id,
+  author_id: DENTIST.id,
+  subjective: "Sem queixas",
+  objective: "Restauração concluída dente 26",
+  assessment: "Restauração finalizada",
+  plan: "Retorno em 6 meses",
+  created_at: "2026-11-22T12:00:00.000Z",
+};
+
+const mocks = vi.hoisted(() => ({
+  getSession: vi.fn<() => Promise<AuthSession | null>>(),
+  getPatientById: vi.fn(),
+  getCurrentAnamnesis: vi.fn<AnamnesisRepository["getCurrent"]>(),
+  listEvolutions: vi.fn<EvolutionsRepository["listByPatient"]>(),
+  listRecords: vi.fn<OdontogramRepository["listRecords"]>(),
+  addRecord: vi.fn<OdontogramRepository["addRecord"]>(),
+  closeRecord: vi.fn<OdontogramRepository["closeRecord"]>(),
+  listPreliminaryPlanItems: vi.fn<OdontogramRepository["listPreliminaryPlanItems"]>(),
+  addPreliminaryPlanItem: vi.fn<OdontogramRepository["addPreliminaryPlanItem"]>(),
+  listPlansByPatient: vi.fn<TreatmentPlansRepository["listPlansByPatient"]>(),
+  getPlanById: vi.fn<TreatmentPlansRepository["getPlanById"]>(),
+  listPendingItemsForPatient: vi.fn<TreatmentPlansRepository["listPendingItemsForPatient"]>(),
+  createDraftPlan: vi.fn<TreatmentPlansRepository["createDraftPlan"]>(),
+  updateDraftPlan: vi.fn<TreatmentPlansRepository["updateDraftPlan"]>(),
+  createRevisionDraft: vi.fn<TreatmentPlansRepository["createRevisionDraft"]>(),
+  approvePlan: vi.fn<TreatmentPlansRepository["approvePlan"]>(),
+  updateItemStatus: vi.fn<TreatmentPlansRepository["updateItemStatus"]>(),
+}));
+
+vi.mock("@/features/auth/api/auth.repository", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/auth/api/auth.repository")>();
+  return {
+    ...actual,
+    authRepository: {
+      ...actual.authRepository,
+      getSession: mocks.getSession,
+    },
+  };
+});
+
+vi.mock("@/features/patients/api/patients.repository", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/features/patients/api/patients.repository")>();
+  return {
+    ...actual,
+    patientsRepository: {
+      ...actual.patientsRepository,
+      getById: mocks.getPatientById,
+    },
+  };
+});
+
+vi.mock("@/features/clinical/anamnesis/api/anamnesis.repository", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/features/clinical/anamnesis/api/anamnesis.repository")>();
+  return {
+    ...actual,
+    anamnesisRepository: {
+      ...actual.anamnesisRepository,
+      getCurrent: mocks.getCurrentAnamnesis,
+    },
+  };
+});
+
+vi.mock("@/features/clinical/evolutions/api/evolutions.repository", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("@/features/clinical/evolutions/api/evolutions.repository")
+    >();
+  return {
+    ...actual,
+    evolutionsRepository: {
+      ...actual.evolutionsRepository,
+      listByPatient: mocks.listEvolutions,
+    },
+  };
+});
+
+vi.mock("@/features/odontogram/api/odontogram.repository", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/features/odontogram/api/odontogram.repository")>();
+  return {
+    ...actual,
+    odontogramRepository: {
+      listRecords: mocks.listRecords,
+      addRecord: mocks.addRecord,
+      closeRecord: mocks.closeRecord,
+      listPreliminaryPlanItems: mocks.listPreliminaryPlanItems,
+      addPreliminaryPlanItem: mocks.addPreliminaryPlanItem,
+    },
+  };
+});
+
+vi.mock("@/features/treatment-plans/api/treatment-plans.repository", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("@/features/treatment-plans/api/treatment-plans.repository")
+    >();
+  return {
+    ...actual,
+    treatmentPlansRepository: {
+      listPlansByPatient: mocks.listPlansByPatient,
+      getPlanById: mocks.getPlanById,
+      listPendingItemsForPatient: mocks.listPendingItemsForPatient,
+      createDraftPlan: mocks.createDraftPlan,
+      updateDraftPlan: mocks.updateDraftPlan,
+      createRevisionDraft: mocks.createRevisionDraft,
+      approvePlan: mocks.approvePlan,
+      updateItemStatus: mocks.updateItemStatus,
+    },
+  };
+});
+
+import { createInMemoryOdontogramRepository } from "@/features/odontogram/api/odontogram.repository";
+import { createInMemoryTreatmentPlansRepository } from "@/features/treatment-plans/api/treatment-plans.repository";
+
+function renderApp(initialEntries: string[]) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+
+  const Wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={initialEntries}>{children}</MemoryRouter>
+    </QueryClientProvider>
+  );
+
+  return {
+    queryClient,
+    ...render(
+      <Routes>
+        <Route
+          path="/orcamentos/:planId/imprimir"
+          element={
+            <PrintLayout>
+              <BudgetPrintView />
+            </PrintLayout>
+          }
+        />
+        <Route path="/" element={<AppLayout />}>
+          <Route path="pacientes/:patientId" element={<PatientLayout />}>
+            <Route path="odontograma" element={<OdontogramPage />} />
+            <Route path="planos" element={<TreatmentPlanListPage />} />
+            <Route path="planos/:planId" element={<TreatmentPlanDetailPage />} />
+          </Route>
+        </Route>
+      </Routes>,
+      { wrapper: Wrapper },
+    ),
+  };
+}
+
+describe("TreatmentPlans — fluxo odontograma → orçamento → parcelas → impressão A4", () => {
+  beforeEach(() => {
+    const odoRepo = createInMemoryOdontogramRepository({
+      initialRecords: INITIAL_ODO_RECORDS,
+      getPatientById: async (actor, id) =>
+        id === PATIENT.id && actor.user.clinic_id === CLINIC.id ? PATIENT : null,
+      nowProvider: () => new Date("2026-11-22T14:00:00.000Z"),
+    });
+
+    const planRepo = createInMemoryTreatmentPlansRepository({
+      initialPlans: [],
+      initialItems: [],
+      initialTransactions: [],
+      getPatientById: async (actor, id) =>
+        id === PATIENT.id && actor.user.clinic_id === CLINIC.id ? PATIENT : null,
+      listEvolutionsByPatient: async (actor, id) =>
+        id === PATIENT.id && actor.user.clinic_id === CLINIC.id ? [INITIAL_EVOLUTION] : [],
+      nowProvider: () => new Date("2026-11-22T15:00:00.000Z"),
+    });
+
+    mocks.getSession.mockResolvedValue({ user: DENTIST, clinic: CLINIC, mode: "demo" });
+    mocks.getPatientById.mockResolvedValue(PATIENT);
+    mocks.getCurrentAnamnesis.mockResolvedValue(null);
+    mocks.listEvolutions.mockResolvedValue([INITIAL_EVOLUTION]);
+
+    mocks.listRecords.mockImplementation((actor, id) => odoRepo.listRecords(actor, id));
+    mocks.addRecord.mockImplementation((actor, id, input) => odoRepo.addRecord(actor, id, input));
+    mocks.closeRecord.mockImplementation((actor, id, recId) =>
+      odoRepo.closeRecord(actor, id, recId),
+    );
+    mocks.listPreliminaryPlanItems.mockImplementation((actor, id) =>
+      odoRepo.listPreliminaryPlanItems(actor, id),
+    );
+    mocks.addPreliminaryPlanItem.mockImplementation((actor, id, input) =>
+      odoRepo.addPreliminaryPlanItem(actor, id, input),
+    );
+
+    mocks.listPlansByPatient.mockImplementation((actor, id) =>
+      planRepo.listPlansByPatient(actor, id),
+    );
+    mocks.getPlanById.mockImplementation((actor, id) => planRepo.getPlanById(actor, id));
+    mocks.listPendingItemsForPatient.mockImplementation((actor, id) =>
+      planRepo.listPendingItemsForPatient(actor, id),
+    );
+    mocks.createDraftPlan.mockImplementation((actor, id, input) =>
+      planRepo.createDraftPlan(actor, id, input),
+    );
+    mocks.updateDraftPlan.mockImplementation((actor, id, input) =>
+      planRepo.updateDraftPlan(actor, id, input),
+    );
+    mocks.createRevisionDraft.mockImplementation((actor, id) =>
+      planRepo.createRevisionDraft(actor, id),
+    );
+    mocks.approvePlan.mockImplementation((actor, id, input) =>
+      planRepo.approvePlan(actor, id, input),
+    );
+    mocks.updateItemStatus.mockImplementation((actor, pId, iId, input) =>
+      planRepo.updateItemStatus(actor, pId, iId, input),
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("integra odontograma → plano → prévia com resto em centavos → aprovação e fila da recepção", async () => {
+    const user = userEvent.setup();
+    const { queryClient } = renderApp([`/pacientes/${PATIENT.id}/odontograma`]);
+
+    // 1. Selecionar dente 26 com cárie e enviar ao plano
+    const tooth26 = await screen.findByRole("button", { name: /^Dente 26:/i });
+    await user.click(tooth26);
+    await user.click(screen.getByRole("button", { name: "Adicionar ao plano" }));
+
+    const openPlansLink = await screen.findByRole("link", { name: "Abrir planos e orçamento" });
+    await user.click(openPlansLink);
+
+    // 2. Na lista de planos, criar orçamento importando item do odontograma
+    const importDraftBtn = await screen.findByRole("button", {
+      name: /Criar orçamento com itens do odontograma \(1\)/i,
+    });
+    await user.click(importDraftBtn);
+
+    // 3. No builder, ajustar desconto para deixar total = R$ 100,01 (10001 cents) e parcelar em 3x
+    const discountInput = await screen.findByLabelText("Desconto (R$)");
+    await user.clear(discountInput);
+    await user.type(discountInput, "119,99");
+
+    await user.click(screen.getByRole("combobox", { name: "Parcelas" }));
+    await user.click(await screen.findByRole("option", { name: "3x" }));
+
+    // Prévia reconciliada ao centavo: 10001 / 3 => 33,34 + 33,34 + 33,33
+    expect(screen.getAllByText(/R\$\s*33,34/)).toHaveLength(2);
+    expect(screen.getByText(/R\$\s*33,33/)).toBeInTheDocument();
+    expect(screen.getByText(/Soma:\s*R\$\s*100,01/)).toBeInTheDocument();
+
+    // 4. Aprovar orçamento e gerar parcelas atomicamente
+    await user.click(screen.getByRole("button", { name: "Aprovar orçamento e gerar parcelas" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Aprovado")).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("button", { name: "Salvar rascunho" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Nova revisão \(rascunho\)/i })).toBeInTheDocument();
+    expect(screen.getAllByText("Pendente")).toHaveLength(3);
+
+    // 5. Verificar visão da recepção na lista de planos (fila OR-07 sem edição clínica)
+    mocks.getSession.mockResolvedValue({ user: RECEPTIONIST, clinic: CLINIC, mode: "demo" });
+    await queryClient.invalidateQueries();
+    await user.click(screen.getByRole("link", { name: "Todos os planos" }));
+
+    expect(
+      await screen.findByText(/Próximos itens pendentes para agendar \(1\)/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Restauração dente 26 (M, O)")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Novo orçamento" })).not.toBeInTheDocument();
+    });
+  });
+
+  it("exibe BudgetPrintView A4 sem navegação do app e aciona window.print()", async () => {
+    const user = userEvent.setup();
+    const printSpy = vi.spyOn(window, "print").mockImplementation(() => {});
+
+    const repo = mocks;
+    // Cria plano diretamente no mock compartilhado antes de abrir a rota de impressão
+    const created = await repo.createDraftPlan({ user: DENTIST }, PATIENT.id, {
+      items: [
+        {
+          procedure_code: "REST-RES",
+          procedure_name: "Restauração em resina composta",
+          tooth_fdi: "16" as ToothFDI,
+          faces: ["O/I"],
+          quantity: 1,
+          unit_price_cents: toCents(25000),
+        },
+      ],
+    });
+    await repo.approvePlan({ user: DENTIST }, created.plan.id, {
+      installment_count: 2,
+      first_due_date: "2026-11-25",
+      idempotency_key: "print-test-key",
+    });
+
+    renderApp([`/orcamentos/${created.plan.id}/imprimir`]);
+
+    const printArticle = await screen.findByRole("article", {
+      name: "Orçamento odontológico A4",
+    });
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    expect(within(printArticle).getByText("Vitalis Odonto Teste")).toBeInTheDocument();
+    expect(within(printArticle).getAllByText("Mariana Figueiredo Nunes")).toHaveLength(2);
+    expect(within(printArticle).getAllByText("CRO-PA 4120")).toHaveLength(2);
+    expect(within(printArticle).getByText("Restauração em resina composta")).toBeInTheDocument();
+    expect(within(printArticle).getByText("16 · O")).toBeInTheDocument();
+    expect(within(printArticle).getAllByText(/R\$\s*125,00/)).toHaveLength(2);
+
+    await user.click(screen.getByRole("button", { name: "Imprimir / Salvar PDF" }));
+    expect(printSpy).toHaveBeenCalledTimes(1);
+  });
+});

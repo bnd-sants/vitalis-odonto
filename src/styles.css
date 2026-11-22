@@ -151,3 +151,19 @@
     padding-inline: 2rem;
   }
 }
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  body {
+    background-color: #ffffff !important;
+    color: #0b1c30 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
