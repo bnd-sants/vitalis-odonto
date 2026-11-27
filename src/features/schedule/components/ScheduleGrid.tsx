@@ -37,7 +37,8 @@ interface ScheduleGridProps {
   }) => void;
 }
 
-const SLOT_HEIGHT_PX = 56;
+const SLOT_HEIGHT_PX = 64;
+const MIN_CARD_HEIGHT_PX = 32;
 const TIMELINE_START_MIN = GRID_START_HOUR * 60;
 const TIMELINE_TOTAL_HEIGHT = GRID_SLOTS.length * SLOT_HEIGHT_PX;
 
@@ -69,11 +70,11 @@ function layoutColumnAppointments(items: Appointment[]): PositionedAppointment[]
     const durationMin = Math.max(15, getDurationMinutes(appt.starts_at, appt.ends_at));
     const offsetMin = Math.max(0, startLocal.minutesFromMidnight - TIMELINE_START_MIN);
     const topPx = Math.min(
-      TIMELINE_TOTAL_HEIGHT - 28,
+      TIMELINE_TOTAL_HEIGHT - MIN_CARD_HEIGHT_PX,
       Math.round((offsetMin / SLOT_STEP_MIN) * SLOT_HEIGHT_PX),
     );
     const heightPx = Math.max(
-      28,
+      MIN_CARD_HEIGHT_PX,
       Math.min(
         TIMELINE_TOTAL_HEIGHT - topPx - 4,
         Math.round((durationMin / SLOT_STEP_MIN) * SLOT_HEIGHT_PX) - 4,
@@ -350,6 +351,8 @@ export function ScheduleGrid({
                 const durationMin = getDurationMinutes(appointment.starts_at, appointment.ends_at);
                 const widthPct = 100 / laneCount;
                 const leftPct = laneIndex * widthPct;
+                const isSingleRow = heightPx < 48;
+                const isCompactTwoRow = heightPx >= 48 && heightPx < 76;
 
                 return (
                   <button
@@ -363,40 +366,106 @@ export function ScheduleGrid({
                       width: `calc(${widthPct}% - 8px)`,
                     }}
                     className={cn(
-                      "absolute z-10 flex flex-col justify-between overflow-hidden rounded-lg border px-2.5 py-1.5 text-left shadow-xs transition-shadow hover:z-20 hover:shadow-md",
+                      "absolute z-10 flex flex-col overflow-hidden rounded-lg border px-2.5 text-left shadow-xs transition-shadow hover:z-20 hover:shadow-md",
+                      isSingleRow
+                        ? "justify-center py-0.5"
+                        : isCompactTwoRow
+                          ? "justify-center gap-0.5 py-1"
+                          : "justify-between py-1.5",
                       getCardToneClass(appointment.status),
                     )}
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center justify-between gap-1.5">
+                    {isSingleRow ? (
+                      <div className="flex w-full min-w-0 items-center justify-between gap-1.5">
                         <span
                           className={cn(
                             "truncate text-xs font-semibold text-text-strong",
                             appointment.status === "cancelado" && "line-through",
                           )}
                         >
-                          {patient?.full_name ?? "Paciente"}
+                          {patient?.full_name ?? "Paciente"} ·{" "}
+                          {formatIsoTimeBR(appointment.starts_at)}
                         </span>
-                        {appointment.arrived_at && (
-                          <UserCheck
-                            className="h-3.5 w-3.5 shrink-0 text-success-700"
-                            aria-label="Chegada registrada"
+                        <div className="flex shrink-0 items-center gap-1">
+                          {appointment.arrived_at && (
+                            <UserCheck
+                              className="h-3.5 w-3.5 shrink-0 text-success-700"
+                              aria-label="Chegada registrada"
+                            />
+                          )}
+                          <StatusPill
+                            status={appointment.status}
+                            className="px-1.5 py-0 text-[10px] leading-4"
                           />
-                        )}
+                        </div>
                       </div>
-                      <div className="truncate text-[11px] text-muted-foreground">
-                        {formatIsoTimeBR(appointment.starts_at)}–
-                        {formatIsoTimeBR(appointment.ends_at)} ({durationMin}m) ·{" "}
-                        {groupBy === "dentist"
-                          ? (chair?.name ?? "Cadeira")
-                          : (dentist?.full_name ?? "Dentista")}
-                      </div>
-                    </div>
+                    ) : isCompactTwoRow ? (
+                      <>
+                        <div className="flex w-full min-w-0 items-center justify-between gap-1.5">
+                          <span
+                            className={cn(
+                              "truncate text-xs font-semibold leading-4 text-text-strong",
+                              appointment.status === "cancelado" && "line-through",
+                            )}
+                          >
+                            {patient?.full_name ?? "Paciente"}
+                          </span>
+                          <div className="flex shrink-0 items-center gap-1">
+                            {appointment.arrived_at && (
+                              <UserCheck
+                                className="h-3.5 w-3.5 shrink-0 text-success-700"
+                                aria-label="Chegada registrada"
+                              />
+                            )}
+                            <StatusPill
+                              status={appointment.status}
+                              className="px-2 py-0 text-[10px] leading-4"
+                            />
+                          </div>
+                        </div>
+                        <div className="truncate text-[11px] leading-4 text-muted-foreground">
+                          {formatIsoTimeBR(appointment.starts_at)}–
+                          {formatIsoTimeBR(appointment.ends_at)} ({durationMin}m) ·{" "}
+                          {groupBy === "dentist"
+                            ? (chair?.name ?? "Cadeira")
+                            : (dentist?.full_name ?? "Dentista")}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="min-w-0">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span
+                              className={cn(
+                                "truncate text-xs font-semibold text-text-strong",
+                                appointment.status === "cancelado" && "line-through",
+                              )}
+                            >
+                              {patient?.full_name ?? "Paciente"}
+                            </span>
+                            {appointment.arrived_at && (
+                              <UserCheck
+                                className="h-3.5 w-3.5 shrink-0 text-success-700"
+                                aria-label="Chegada registrada"
+                              />
+                            )}
+                          </div>
+                          <div className="truncate text-[11px] text-muted-foreground">
+                            {formatIsoTimeBR(appointment.starts_at)}–
+                            {formatIsoTimeBR(appointment.ends_at)} ({durationMin}m) ·{" "}
+                            {groupBy === "dentist"
+                              ? (chair?.name ?? "Cadeira")
+                              : (dentist?.full_name ?? "Dentista")}
+                          </div>
+                        </div>
 
-                    {heightPx >= 48 && (
-                      <div className="mt-1">
-                        <StatusPill status={appointment.status} className="px-2 py-0 text-[10px]" />
-                      </div>
+                        <div className="mt-1">
+                          <StatusPill
+                            status={appointment.status}
+                            className="px-2 py-0 text-[10px]"
+                          />
+                        </div>
+                      </>
                     )}
                   </button>
                 );
