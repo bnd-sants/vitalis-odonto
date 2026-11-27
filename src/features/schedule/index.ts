@@ -1,7 +1,6 @@
 export {
   DEMO_CHAIRS,
   InMemoryScheduleRepository,
-  createFictitiousDemoAppointments,
   createInMemoryScheduleRepository,
   scheduleRepository,
   type InMemoryScheduleRepositoryOptions,

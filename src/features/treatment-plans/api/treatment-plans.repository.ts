@@ -20,7 +20,7 @@ import {
 } from "@/shared/api/demo-transactions-store";
 import { toCents } from "@/shared/lib/money";
 import { getTodayLocalDate } from "@/shared/lib/date";
-import { DEMO_CLINIC, DEMO_USERS, hasPermission } from "@/features/auth";
+import { hasPermission } from "@/features/auth";
 import { patientsRepository } from "@/features/patients";
 import { evolutionsRepository } from "@/features/clinical";
 import { getConditionScopeRequirement, odontogramRepository } from "@/features/odontogram";
@@ -94,91 +94,6 @@ export interface TreatmentPlansRepository {
     itemId: ID,
     input: UpdateItemStatusInput,
   ): Promise<TreatmentPlanWithDetails>;
-}
-
-const DEMO_PLAN_MARIANA_ID = "99999999-9999-4999-8999-999999999901";
-const DEMO_PLAN_PEDRO_ID = "99999999-9999-4999-8999-999999999902";
-
-function createDemoPlansSeed(): {
-  plans: TreatmentPlan[];
-  items: TreatmentItem[];
-} {
-  const validUntil = addMonthsToLocalDate(getTodayLocalDate(), 1);
-  return {
-    plans: [
-      {
-        id: DEMO_PLAN_MARIANA_ID,
-        clinic_id: DEMO_CLINIC.id,
-        patient_id: "33333333-3333-4333-8333-333333333301",
-        dentist_id: DEMO_USERS[0].id,
-        created_by: DEMO_USERS[0].id,
-        status: "rascunho",
-        subtotal_cents: toCents(40000),
-        discount_cents: toCents(0),
-        total_cents: toCents(40000),
-        valid_until: validUntil,
-        created_at: "2026-02-15T11:15:00.000Z",
-        updated_at: "2026-02-15T11:15:00.000Z",
-      },
-      {
-        id: DEMO_PLAN_PEDRO_ID,
-        clinic_id: DEMO_CLINIC.id,
-        patient_id: "33333333-3333-4333-8333-333333333302",
-        dentist_id: DEMO_USERS[1].id,
-        created_by: DEMO_USERS[1].id,
-        status: "aprovado",
-        subtotal_cents: toCents(12000),
-        discount_cents: toCents(0),
-        total_cents: toCents(12000),
-        valid_until: validUntil,
-        approved_by: DEMO_USERS[1].id,
-        approved_at: "2026-02-10T16:30:00.000Z",
-        created_at: "2026-02-10T16:20:00.000Z",
-        updated_at: "2026-02-10T16:30:00.000Z",
-      },
-    ],
-    items: [
-      {
-        id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01",
-        clinic_id: DEMO_CLINIC.id,
-        treatment_plan_id: DEMO_PLAN_MARIANA_ID,
-        odontogram_record_id: "88888888-8888-4888-8888-888888888803",
-        procedure_code: "REST-RES",
-        procedure_name: "Restauração em resina composta",
-        tooth_fdi: "26" as ToothFDI,
-        faces: ["M", "O/I"],
-        quantity: 1,
-        unit_price_cents: toCents(22000),
-        status: "planejado",
-        created_at: "2026-02-15T11:15:00.000Z",
-      },
-      {
-        id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa02",
-        clinic_id: DEMO_CLINIC.id,
-        treatment_plan_id: DEMO_PLAN_MARIANA_ID,
-        procedure_code: "PROF-LIMP",
-        procedure_name: "Profilaxia e raspagem supragengival",
-        faces: [],
-        quantity: 1,
-        unit_price_cents: toCents(18000),
-        status: "planejado",
-        created_at: "2026-02-15T11:15:00.000Z",
-      },
-      {
-        id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa03",
-        clinic_id: DEMO_CLINIC.id,
-        treatment_plan_id: DEMO_PLAN_PEDRO_ID,
-        procedure_code: "PREV-SEL",
-        procedure_name: "Aplicação de selante oclusal",
-        tooth_fdi: "55" as ToothFDI,
-        faces: ["O/I"],
-        quantity: 1,
-        unit_price_cents: toCents(12000),
-        status: "planejado",
-        created_at: "2026-02-10T16:20:00.000Z",
-      },
-    ],
-  };
 }
 
 function clonePlan(plan: TreatmentPlan): TreatmentPlan {
@@ -266,9 +181,8 @@ export class InMemoryTreatmentPlansRepository implements TreatmentPlansRepositor
   private readonly simulatedAsyncDelayMs: number;
 
   constructor(options: InMemoryTreatmentPlansRepositoryOptions = {}) {
-    const seed = createDemoPlansSeed();
-    this.plans = (options.initialPlans ?? seed.plans).map(clonePlan);
-    this.items = (options.initialItems ?? seed.items).map(cloneItem);
+    this.plans = (options.initialPlans ?? []).map(clonePlan);
+    this.items = (options.initialItems ?? []).map(cloneItem);
     this.transactionsStore =
       options.transactionsStore ??
       (options.initialTransactions !== undefined

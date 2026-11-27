@@ -1,6 +1,6 @@
 import type { Anamnesis, ID, Patient, User } from "@/shared/types/domain";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/api/client";
-import { DEMO_CLINIC, DEMO_USERS, hasPermission } from "@/features/auth";
+import { hasPermission } from "@/features/auth";
 import { patientsRepository } from "@/features/patients";
 import {
   deriveClinicalAlerts,
@@ -25,61 +25,6 @@ export interface AnamnesisRepository {
     input: AnamnesisCreateInput,
   ): Promise<Anamnesis>;
 }
-
-const FICTITIOUS_DEMO_ANAMNESES: Anamnesis[] = [
-  {
-    id: "66666666-6666-4666-8666-666666666601",
-    clinic_id: DEMO_CLINIC.id,
-    patient_id: "33333333-3333-4333-8333-333333333301",
-    author_id: DEMO_USERS[0].id,
-    version: 1,
-    is_current: false,
-    chief_complaint: "Sensibilidade ao frio em molar superior direito.",
-    allergies: [{ substance: "Penicilina", reaction: "Urticária", active: true }],
-    medications: [],
-    hypertension: "desconhecido",
-    diabetes: "nao",
-    uses_anticoagulants: "desconhecido",
-    pregnancy: "nao",
-    medical_history: "Histórico inicial preenchido na avaliação.",
-    created_at: "2026-02-01T14:00:00.000Z",
-  },
-  {
-    id: "66666666-6666-4666-8666-666666666602",
-    clinic_id: DEMO_CLINIC.id,
-    patient_id: "33333333-3333-4333-8333-333333333301",
-    author_id: DEMO_USERS[0].id,
-    version: 2,
-    is_current: true,
-    chief_complaint: "Avaliação pós-endodontia e revisão de restauração em dente 16.",
-    allergies: [{ substance: "Penicilina", reaction: "Urticária", active: true }],
-    medications: [{ name: "Losartana", dosage: "50 mg/dia", active: true }],
-    hypertension: "sim",
-    diabetes: "nao",
-    uses_anticoagulants: "desconhecido",
-    pregnancy: "nao",
-    medical_history: "Hipertensão controlada com acompanhamento médico.",
-    dental_history: "Tratamento endodôntico prévio no elemento 16.",
-    created_at: "2026-02-15T10:30:00.000Z",
-  },
-  {
-    id: "66666666-6666-4666-8666-666666666603",
-    clinic_id: DEMO_CLINIC.id,
-    patient_id: "33333333-3333-4333-8333-333333333302",
-    author_id: DEMO_USERS[1].id,
-    version: 1,
-    is_current: true,
-    chief_complaint: "Revisão preventiva semestral (odontopediatria).",
-    allergies: [],
-    medications: [],
-    hypertension: "nao",
-    diabetes: "nao",
-    uses_anticoagulants: "nao",
-    pregnancy: "nao_se_aplica",
-    dental_history: "Responsável (Fernanda Matos) informa escovação supervisionada 2x ao dia.",
-    created_at: "2026-02-10T16:00:00.000Z",
-  },
-];
 
 function cloneAnamnesis(item: Anamnesis): Anamnesis {
   return {
@@ -112,7 +57,7 @@ export class InMemoryAnamnesisRepository implements AnamnesisRepository {
   private readonly clinicLocks = new Map<ID, Promise<void>>();
 
   constructor(options: InMemoryAnamnesisRepositoryOptions = {}) {
-    this.records = (options.initialAnamneses ?? FICTITIOUS_DEMO_ANAMNESES).map(cloneAnamnesis);
+    this.records = (options.initialAnamneses ?? []).map(cloneAnamnesis);
     this.getPatientById =
       options.getPatientById ??
       ((actor, patientId) =>

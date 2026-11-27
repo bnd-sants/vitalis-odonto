@@ -9,8 +9,7 @@ import type {
 } from "@/shared/types/domain";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/shared/api/client";
 import { DEMO_CHAIRS, sharedDemoDirectoryStore } from "@/shared/api/demo-directory-store";
-import { getTodayLocalDate } from "@/shared/lib/date";
-import { DEMO_CLINIC, DEMO_USERS, canManageAppointment, hasPermission } from "@/features/auth";
+import { canManageAppointment, hasPermission } from "@/features/auth";
 
 export { DEMO_CHAIRS };
 import { patientsRepository } from "@/features/patients";
@@ -21,11 +20,7 @@ import {
   findScheduleConflict,
   isOccupyingStatus,
 } from "@/features/schedule/lib/schedule-rules";
-import {
-  addDaysToLocalDate,
-  localDateTimeToUtcIso,
-  utcIsoToLocalParts,
-} from "@/features/schedule/lib/schedule-time";
+import { utcIsoToLocalParts } from "@/features/schedule/lib/schedule-time";
 import {
   appointmentCreateInputSchema,
   appointmentRescheduleInputSchema,
@@ -64,70 +59,6 @@ export interface ScheduleRepository {
   markWhatsAppClicked(actor: ScheduleActor, id: ID): Promise<Appointment>;
 }
 
-export function createFictitiousDemoAppointments(
-  baseDate: LocalDate = getTodayLocalDate(),
-): Appointment[] {
-  const tomorrow = addDaysToLocalDate(baseDate, 1);
-  return [
-    {
-      id: "55555555-5555-4555-8555-555555555501",
-      clinic_id: DEMO_CLINIC.id,
-      created_by: DEMO_USERS[2].id,
-      patient_id: "33333333-3333-4333-8333-333333333301",
-      dentist_id: DEMO_USERS[0].id,
-      chair_id: DEMO_CHAIRS[0].id,
-      starts_at: localDateTimeToUtcIso(baseDate, "09:00"),
-      ends_at: localDateTimeToUtcIso(baseDate, "09:30"),
-      status: "confirmado",
-      reason: "Avaliação inicial",
-      created_at: "2026-02-20T12:00:00.000Z",
-      updated_at: "2026-02-20T12:00:00.000Z",
-    },
-    {
-      id: "55555555-5555-4555-8555-555555555502",
-      clinic_id: DEMO_CLINIC.id,
-      created_by: DEMO_USERS[2].id,
-      patient_id: "33333333-3333-4333-8333-333333333302",
-      dentist_id: DEMO_USERS[1].id,
-      chair_id: DEMO_CHAIRS[2].id,
-      starts_at: localDateTimeToUtcIso(baseDate, "10:00"),
-      ends_at: localDateTimeToUtcIso(baseDate, "10:45"),
-      status: "agendado",
-      reason: "Consulta de retorno",
-      created_at: "2026-02-20T13:00:00.000Z",
-      updated_at: "2026-02-20T13:00:00.000Z",
-    },
-    {
-      id: "55555555-5555-4555-8555-555555555503",
-      clinic_id: DEMO_CLINIC.id,
-      created_by: DEMO_USERS[2].id,
-      patient_id: "33333333-3333-4333-8333-333333333303",
-      dentist_id: DEMO_USERS[0].id,
-      chair_id: DEMO_CHAIRS[0].id,
-      starts_at: localDateTimeToUtcIso(baseDate, "14:00"),
-      ends_at: localDateTimeToUtcIso(baseDate, "14:30"),
-      status: "cancelado",
-      reason: "Remarcado a pedido do paciente",
-      created_at: "2026-02-19T16:00:00.000Z",
-      updated_at: "2026-02-20T09:00:00.000Z",
-    },
-    {
-      id: "55555555-5555-4555-8555-555555555504",
-      clinic_id: DEMO_CLINIC.id,
-      created_by: DEMO_USERS[0].id,
-      patient_id: "33333333-3333-4333-8333-333333333301",
-      dentist_id: DEMO_USERS[1].id,
-      chair_id: DEMO_CHAIRS[1].id,
-      starts_at: localDateTimeToUtcIso(tomorrow, "09:30"),
-      ends_at: localDateTimeToUtcIso(tomorrow, "10:30"),
-      status: "agendado",
-      reason: "Atendimento programado",
-      created_at: "2026-02-20T14:00:00.000Z",
-      updated_at: "2026-02-20T14:00:00.000Z",
-    },
-  ];
-}
-
 function cloneAppointment(appointment: Appointment): Appointment {
   return { ...appointment };
 }
@@ -158,9 +89,7 @@ export class InMemoryScheduleRepository implements ScheduleRepository {
   private readonly clinicLocks = new Map<ID, Promise<void>>();
 
   constructor(options: InMemoryScheduleRepositoryOptions = {}) {
-    this.records = (options.initialAppointments ?? createFictitiousDemoAppointments()).map(
-      cloneAppointment,
-    );
+    this.records = (options.initialAppointments ?? []).map(cloneAppointment);
     this.injectedChairs = options.chairs ? options.chairs.map((c) => ({ ...c })) : null;
     this.injectedUsers = options.users
       ? options.users.map((u) => ({ ...u, roles: [...u.roles] }))

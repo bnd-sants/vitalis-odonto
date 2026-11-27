@@ -1,6 +1,6 @@
 import type { Appointment, ClinicalEvolution, ID, Patient, User } from "@/shared/types/domain";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/api/client";
-import { DEMO_CLINIC, DEMO_USERS, hasPermission } from "@/features/auth";
+import { hasPermission } from "@/features/auth";
 import { patientsRepository } from "@/features/patients";
 import { scheduleRepository } from "@/features/schedule";
 import {
@@ -26,21 +26,6 @@ export interface EvolutionsRepository {
     input: EvolutionCreateInput,
   ): Promise<ClinicalEvolution>;
 }
-
-const FICTITIOUS_DEMO_EVOLUTIONS: ClinicalEvolution[] = [
-  {
-    id: "77777777-7777-4777-8777-777777777701",
-    clinic_id: DEMO_CLINIC.id,
-    patient_id: "33333333-3333-4333-8333-333333333301",
-    author_id: DEMO_USERS[0].id,
-    subjective: "Paciente relata leve sensibilidade à mastigação no quadrante superior direito.",
-    objective:
-      "Elemento 16 com restauração oclusal íntegra; teste térmico negativo após endodontia.",
-    assessment: "Evolução pós-endodôntica satisfatória, sem sinais de infecção ativa.",
-    plan: "Acompanhar em retorno clínico e avaliar necessidade de reforço oclusal no odontograma.",
-    created_at: "2026-02-15T11:00:00.000Z",
-  },
-];
 
 function cloneEvolution(item: ClinicalEvolution): ClinicalEvolution {
   return { ...item };
@@ -73,7 +58,7 @@ export class InMemoryEvolutionsRepository implements EvolutionsRepository {
   private readonly nowProvider: () => Date;
 
   constructor(options: InMemoryEvolutionsRepositoryOptions = {}) {
-    this.records = (options.initialEvolutions ?? FICTITIOUS_DEMO_EVOLUTIONS).map(cloneEvolution);
+    this.records = (options.initialEvolutions ?? []).map(cloneEvolution);
     this.getPatientById =
       options.getPatientById ??
       ((actor, patientId) =>

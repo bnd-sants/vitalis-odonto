@@ -3,13 +3,12 @@ import type {
   OdontogramRecord,
   Patient,
   ToothCondition,
-  ToothFDI,
   ToothFace,
   User,
 } from "@/shared/types/domain";
 import { isToothFDI } from "@/shared/types/domain";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/api/client";
-import { DEMO_CLINIC, DEMO_USERS, hasPermission } from "@/features/auth";
+import { hasPermission } from "@/features/auth";
 import { patientsRepository } from "@/features/patients";
 import {
   defaultProcedureLabelForRecord,
@@ -70,73 +69,6 @@ export interface OdontogramRepository {
   ): Promise<number>;
 }
 
-const FICTITIOUS_DEMO_RECORDS: OdontogramRecord[] = [
-  {
-    id: "88888888-8888-4888-8888-888888888801",
-    clinic_id: DEMO_CLINIC.id,
-    patient_id: "33333333-3333-4333-8333-333333333301",
-    created_by: DEMO_USERS[0].id,
-    tooth_fdi: "16" as ToothFDI,
-    faces: [],
-    whole_tooth: true,
-    state: "canal_endodontia",
-    active: true,
-    notes: "Endodontia prévia documentada.",
-    created_at: "2026-02-01T14:20:00.000Z",
-  },
-  {
-    id: "88888888-8888-4888-8888-888888888802",
-    clinic_id: DEMO_CLINIC.id,
-    patient_id: "33333333-3333-4333-8333-333333333301",
-    created_by: DEMO_USERS[0].id,
-    tooth_fdi: "16" as ToothFDI,
-    faces: ["O/I"],
-    whole_tooth: false,
-    state: "restaurado",
-    active: true,
-    notes: "Restauração oclusal em resina.",
-    created_at: "2026-02-01T14:25:00.000Z",
-  },
-  {
-    id: "88888888-8888-4888-8888-888888888803",
-    clinic_id: DEMO_CLINIC.id,
-    patient_id: "33333333-3333-4333-8333-333333333301",
-    created_by: DEMO_USERS[0].id,
-    tooth_fdi: "26" as ToothFDI,
-    faces: ["M", "O/I"],
-    whole_tooth: false,
-    state: "cariado",
-    active: true,
-    notes: "Lesão cariosa mesio-oclusal.",
-    created_at: "2026-02-15T10:40:00.000Z",
-  },
-  {
-    id: "88888888-8888-4888-8888-888888888804",
-    clinic_id: DEMO_CLINIC.id,
-    patient_id: "33333333-3333-4333-8333-333333333301",
-    created_by: DEMO_USERS[0].id,
-    tooth_fdi: "36" as ToothFDI,
-    faces: [],
-    whole_tooth: true,
-    state: "ausente",
-    active: true,
-    created_at: "2026-02-15T10:45:00.000Z",
-  },
-  {
-    id: "88888888-8888-4888-8888-888888888805",
-    clinic_id: DEMO_CLINIC.id,
-    patient_id: "33333333-3333-4333-8333-333333333302",
-    created_by: DEMO_USERS[1].id,
-    tooth_fdi: "55" as ToothFDI,
-    faces: ["O/I"],
-    whole_tooth: false,
-    state: "restaurado",
-    active: true,
-    notes: "Selante / restauração preventiva em molar decíduo.",
-    created_at: "2026-02-10T16:15:00.000Z",
-  },
-];
-
 function cloneRecord(item: OdontogramRecord): OdontogramRecord {
   return { ...item, faces: [...item.faces] };
 }
@@ -169,7 +101,7 @@ export class InMemoryOdontogramRepository implements OdontogramRepository {
   private readonly nowProvider: () => Date;
 
   constructor(options: InMemoryOdontogramRepositoryOptions = {}) {
-    this.records = (options.initialRecords ?? FICTITIOUS_DEMO_RECORDS).map(cloneRecord);
+    this.records = (options.initialRecords ?? []).map(cloneRecord);
     this.preliminaryItems = (options.initialPreliminaryItems ?? []).map(clonePreliminaryItem);
     this.getPatientById =
       options.getPatientById ??

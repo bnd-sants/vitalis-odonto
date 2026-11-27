@@ -5,78 +5,11 @@ import {
   REPOSITORY_MODE,
   ValidationError,
 } from "@/shared/api/client";
-import { addMonthsToLocalDate, getTodayLocalDate } from "@/shared/lib/date";
-import { toCents } from "@/shared/lib/money";
 
 export const DEMO_LEDGER_STORAGE_MODE = REPOSITORY_MODE;
 
-const DEMO_CLINIC_ID = "11111111-1111-4111-8111-111111111111";
-const DEMO_USER_LUCAS_ID = "22222222-2222-4222-8222-222222222202";
-const DEMO_USER_ANA_ID = "22222222-2222-4222-8222-222222222203";
-const DEMO_PATIENT_MARIANA_ID = "33333333-3333-4333-8333-333333333301";
-const DEMO_PATIENT_PEDRO_ID = "33333333-3333-4333-8333-333333333302";
-const DEMO_PLAN_PEDRO_ID = "99999999-9999-4999-8999-999999999902";
-
 function cloneTransaction(tx: Transaction): Transaction {
   return { ...tx };
-}
-
-function createFictitiousDemoTransactionsSeed(): Transaction[] {
-  const today = getTodayLocalDate();
-  const nextMonth = addMonthsToLocalDate(today, 1);
-  // 15:00Z guarantees the exact same calendar date in America/Sao_Paulo (12:00 BRT).
-  const todayRealizedIso = `${today}T15:00:00.000Z`;
-
-  return [
-    {
-      id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01",
-      clinic_id: DEMO_CLINIC_ID,
-      patient_id: DEMO_PATIENT_PEDRO_ID,
-      treatment_plan_id: DEMO_PLAN_PEDRO_ID,
-      created_by: DEMO_USER_LUCAS_ID,
-      kind: "receita",
-      status: "pendente",
-      description: "Parcela 1/1 — Plano de tratamento",
-      category: "Tratamento odontológico",
-      amount_cents: toCents(12000),
-      due_date: nextMonth,
-      installment_no: 1,
-      installment_count: 1,
-      created_at: "2026-02-10T16:30:00.000Z",
-      updated_at: "2026-02-10T16:30:00.000Z",
-    },
-    {
-      id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb02",
-      clinic_id: DEMO_CLINIC_ID,
-      patient_id: DEMO_PATIENT_MARIANA_ID,
-      created_by: DEMO_USER_ANA_ID,
-      kind: "receita",
-      status: "pago",
-      description: "Avaliação odontológica e profilaxia (avulsa)",
-      category: "Consulta avulsa",
-      amount_cents: toCents(15000),
-      due_date: today,
-      paid_at: todayRealizedIso,
-      payment_method: "pix",
-      created_at: todayRealizedIso,
-      updated_at: todayRealizedIso,
-    },
-    {
-      id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb03",
-      clinic_id: DEMO_CLINIC_ID,
-      created_by: DEMO_USER_ANA_ID,
-      kind: "despesa",
-      status: "pago",
-      description: "Reposição de luvas e anestésicos",
-      category: "Materiais e insumos",
-      amount_cents: toCents(4500),
-      due_date: today,
-      paid_at: todayRealizedIso,
-      payment_method: "cartao",
-      created_at: todayRealizedIso,
-      updated_at: todayRealizedIso,
-    },
-  ];
 }
 
 /**
@@ -162,6 +95,4 @@ export function createDemoTransactionsStore(
   return new InMemoryDemoTransactionsStore(initial);
 }
 
-export const sharedDemoTransactionsStore = new InMemoryDemoTransactionsStore(
-  createFictitiousDemoTransactionsSeed(),
-);
+export const sharedDemoTransactionsStore = new InMemoryDemoTransactionsStore([]);
