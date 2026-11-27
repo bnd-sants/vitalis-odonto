@@ -2,7 +2,6 @@ import { createBrowserRouter, Navigate } from "react-router-dom";
 import { AppLayout } from "@/app/layouts/AppLayout";
 import { PatientLayout } from "@/app/layouts/PatientLayout";
 import { PrintLayout } from "@/app/layouts/PrintLayout";
-import { ModulePlaceholderPage } from "@/app/layouts/ModulePlaceholderPage";
 import { NotFoundPage } from "@/app/layouts/NotFoundPage";
 import { LoginPage, RequireAuth, RequirePermission } from "@/features/auth";
 import {
@@ -19,6 +18,8 @@ import {
   TreatmentPlanDetailPage,
   TreatmentPlanListPage,
 } from "@/features/treatment-plans";
+import { FinanceDashboardPage } from "@/features/finance";
+import { SettingsPage } from "@/features/settings";
 
 export const appRouter = createBrowserRouter([
   {
@@ -135,11 +136,7 @@ export const appRouter = createBrowserRouter([
         path: "financeiro",
         element: (
           <RequirePermission permission="finance:access">
-            <ModulePlaceholderPage
-              title="Financeiro da Clínica"
-              stageLabel="Prompt 05 — Financeiro"
-              description="Contas a receber, baixa integral e fluxo de caixa diário em BRL (centavos)."
-            />
+            <FinanceDashboardPage />
           </RequirePermission>
         ),
       },
@@ -147,11 +144,7 @@ export const appRouter = createBrowserRouter([
         path: "configuracoes",
         element: (
           <RequirePermission permission="settings:access">
-            <ModulePlaceholderPage
-              title="Configurações da Clínica"
-              stageLabel="Prompt 05 — Gestão"
-              description="Gerenciamento de usuários, papéis e cadeiras de atendimento."
-            />
+            <SettingsPage />
           </RequirePermission>
         ),
       },

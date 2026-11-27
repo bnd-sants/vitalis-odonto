@@ -109,6 +109,7 @@ const mocks = vi.hoisted(() => ({
   getSession: vi.fn<() => Promise<AuthSession | null>>(),
   getPatientById: vi.fn(),
   getCurrent: vi.fn<AnamnesisRepository["getCurrent"]>(),
+  getAlertSummary: vi.fn<AnamnesisRepository["getAlertSummary"]>(),
   listVersions: vi.fn<AnamnesisRepository["listVersions"]>(),
   createVersion: vi.fn<AnamnesisRepository["createVersion"]>(),
   listEvolutions: vi.fn<EvolutionsRepository["listByPatient"]>(),
@@ -147,6 +148,7 @@ vi.mock("@/features/clinical/anamnesis/api/anamnesis.repository", async (importO
     ...actual,
     anamnesisRepository: {
       getCurrent: mocks.getCurrent,
+      getAlertSummary: mocks.getAlertSummary,
       listVersions: mocks.listVersions,
       createVersion: mocks.createVersion,
     },
@@ -232,6 +234,7 @@ describe("PatientLayout + ClinicalRecordPage — testes comportamentais DOM", ()
     mocks.listAppointments.mockResolvedValue([]);
 
     mocks.getCurrent.mockImplementation((actor, id) => anamRepo.getCurrent(actor, id));
+    mocks.getAlertSummary.mockImplementation((actor, id) => anamRepo.getAlertSummary(actor, id));
     mocks.listVersions.mockImplementation((actor, id) => anamRepo.listVersions(actor, id));
     mocks.createVersion.mockImplementation((actor, id, input) =>
       anamRepo.createVersion(actor, id, input),

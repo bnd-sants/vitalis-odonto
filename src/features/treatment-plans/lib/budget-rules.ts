@@ -7,8 +7,10 @@ import type {
   TreatmentPlan,
   TreatmentPlanStatus,
 } from "@/shared/types/domain";
-import { isValidLocalDate, parseLocalDateParts } from "@/shared/lib/date";
+import { addMonthsToLocalDate, isValidLocalDate } from "@/shared/lib/date";
 import { isValidCents, toCents } from "@/shared/lib/money";
+
+export { addMonthsToLocalDate };
 
 export interface PricedBudgetItem {
   quantity: number;
@@ -106,21 +108,6 @@ export function calculateTotals(
     total_cents,
     activeItemCount,
   };
-}
-
-/** Add calendar months to a `LocalDate` clamping month-end days cleanly (no timezone drift). */
-export function addMonthsToLocalDate(date: LocalDate, months: number): LocalDate {
-  const parts = parseLocalDateParts(date);
-  if (!parts) {
-    throw new RangeError(`Data base inválida para parcelas: "${date}".`);
-  }
-  const zeroBasedMonth = parts.month - 1 + months;
-  const targetYear = parts.year + Math.floor(zeroBasedMonth / 12);
-  const targetMonth = (((zeroBasedMonth % 12) + 12) % 12) + 1;
-  const lastDayOfTargetMonth = new Date(Date.UTC(targetYear, targetMonth, 0)).getUTCDate();
-  const targetDay = Math.min(parts.day, lastDayOfTargetMonth);
-
-  return `${String(targetYear).padStart(4, "0")}-${String(targetMonth).padStart(2, "0")}-${String(targetDay).padStart(2, "0")}` as LocalDate;
 }
 
 /**

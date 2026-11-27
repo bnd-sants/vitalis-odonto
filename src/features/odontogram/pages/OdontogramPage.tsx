@@ -27,6 +27,7 @@ import {
   useOdontogramRecordsQuery,
   usePreliminaryPlanItemsQuery,
 } from "@/features/odontogram/hooks/use-odontogram";
+import { usePatientTreatmentPlansQuery } from "@/features/treatment-plans";
 import { OdontogramCanvas } from "@/features/odontogram/components/OdontogramCanvas";
 import { FaceSelector } from "@/features/odontogram/components/FaceSelector";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -63,11 +64,62 @@ export function OdontogramPage({ onEmitPreliminaryPlanItem }: OdontogramPageProp
 
   const { data: records = [], isLoading: loadingRecords } = useOdontogramRecordsQuery(patient.id);
   const { data: preliminaryItems = [] } = usePreliminaryPlanItemsQuery(patient.id);
+  const { data: patientPlans = [] } = usePatientTreatmentPlansQuery(patient.id);
   const addRecordMutation = useAddOdontogramRecordMutation(patient.id);
   const closeRecordMutation = useCloseOdontogramRecordMutation(patient.id);
   const addPlanItemMutation = useAddPreliminaryPlanItemMutation(patient.id);
 
   const toothMeta = useMemo(() => getToothMetadata(selectedTooth), [selectedTooth]);
+
+  const activePlanOverlayItems = useMemo(
+    () =>
+      patientPlans.flatMap((bundle) =>
+        bundle.items
+          .filter(
+            (item) =>
+              Boolean(item.tooth_fdi) &&
+              (item.status === "planejado" || item.status === "em_execucao"),
+          )
+          .map((item) => ({
+            id: item.id,
+            plan_id: bundle.plan.id,
+            tooth_fdi: item.tooth_fdi as ToothFDI,
+            faces: item.faces,
+            procedure_label: item.procedure_name,
+            odontogram_record_id: item.odontogram_record_id,
+            statusLabel: item.status === "em_execucao" ? "Em execução" : "No plano",
+          })),
+      ),
+    [patientPlans],
+  );
+
+  // Canonical planned overlay (P1-02): active plan items + any preliminary items still awaiting import.
+  const canonicalOverlayItems = useMemo(() => {
+    const planRecordIds = new Set(
+      activePlanOverlayItems
+        .map((i) => i.odontogram_record_id)
+        .filter((v): v is string => Boolean(v)),
+    );
+    const pendingPrelim = preliminaryItems.filter(
+      (p) => !p.odontogram_record_id || !planRecordIds.has(p.odontogram_record_id),
+    );
+    return [
+      ...activePlanOverlayItems.map((i) => ({
+        id: i.id,
+        tooth_fdi: i.tooth_fdi,
+        faces: i.faces,
+        procedure_label: i.procedure_label,
+        badge: i.statusLabel,
+      })),
+      ...pendingPrelim.map((p) => ({
+        id: p.id,
+        tooth_fdi: p.tooth_fdi,
+        faces: p.faces,
+        procedure_label: p.procedure_label,
+        badge: "Preliminar",
+      })),
+    ];
+  }, [activePlanOverlayItems, preliminaryItems]);
 
   const toothHistory = useMemo(
     () => records.filter((r) => r.tooth_fdi === selectedTooth),
@@ -75,8 +127,8 @@ export function OdontogramPage({ onEmitPreliminaryPlanItem }: OdontogramPageProp
   );
   const activeToothRecords = useMemo(() => toothHistory.filter((r) => r.active), [toothHistory]);
   const plannedForTooth = useMemo(
-    () => preliminaryItems.filter((item) => item.tooth_fdi === selectedTooth),
-    [preliminaryItems, selectedTooth],
+    () => canonicalOverlayItems.filter((item) => item.tooth_fdi === selectedTooth),
+    [canonicalOverlayItems, selectedTooth],
   );
 
   const resolveAuthor = (userId: string) => {
@@ -204,7 +256,7 @@ export function OdontogramPage({ onEmitPreliminaryPlanItem }: OdontogramPageProp
               setFormError(null);
             }}
             records={records}
-            preliminaryPlanItems={preliminaryItems}
+            preliminaryPlanItems={canonicalOverlayItems}
           />
         )}
       </div>
@@ -383,7 +435,7 @@ export function OdontogramPage({ onEmitPreliminaryPlanItem }: OdontogramPageProp
                   Overlay planejado ({plannedForTooth.length})
                 </h3>
                 <Badge variant="outline" className="text-[10px]">
-                  Total paciente: {preliminaryItems.length}
+                  Total paciente: {canonicalOverlayItems.length}
                 </Badge>
               </div>
               {plannedForTooth.length === 0 ? (
@@ -398,7 +450,14 @@ export function OdontogramPage({ onEmitPreliminaryPlanItem }: OdontogramPageProp
                       key={item.id}
                       className="rounded-md border border-warning/40 bg-warning-50/50 px-3 py-2 text-xs"
                     >
-                      <div className="font-semibold text-text-strong">{item.procedure_label}</div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-text-strong">
+                          {item.procedure_label}
+                        </span>
+                        <Badge variant="outline" className="text-[10px]">
+                          {item.badge}
+                        </Badge>
+                      </div>
                       <div className="text-muted-foreground">
                         Dente {item.tooth_fdi} ·{" "}
                         {formatFacesList(item.faces, item.faces.length === 0)}
@@ -407,7 +466,7 @@ export function OdontogramPage({ onEmitPreliminaryPlanItem }: OdontogramPageProp
                   ))}
                 </ul>
               )}
-              {preliminaryItems.length > 0 && (
+              {canonicalOverlayItems.length > 0 && (
                 <Button asChild size="sm" variant="outline" className="w-full">
                   <Link to="../planos">Abrir planos e orçamento</Link>
                 </Button>

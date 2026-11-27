@@ -37,18 +37,47 @@ export function isValidLocalDate(value: string): value is LocalDate {
   return parseLocalDateParts(value) !== null;
 }
 
-/** Return the current local date (`YYYY-MM-DD`) in the clinic timezone. */
-export function getTodayLocalDate(
-  now: Date = new Date(),
-  timeZone: string = CLINIC_TIMEZONE,
-): LocalDate {
+/** Format a valid `Date` as `YYYY-MM-DD` in the given IANA timezone. */
+function formatDateInTimeZone(date: Date, timeZone: string): LocalDate {
   const formatter = new Intl.DateTimeFormat("en-CA", {
     timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   });
-  return formatter.format(now) as LocalDate;
+  return formatter.format(date) as LocalDate;
+}
+
+/** Return the current local date (`YYYY-MM-DD`) in the clinic timezone. */
+export function getTodayLocalDate(
+  now: Date = new Date(),
+  timeZone: string = CLINIC_TIMEZONE,
+): LocalDate {
+  return formatDateInTimeZone(now, timeZone);
+}
+
+/** Convert an ISO UTC timestamp (`paid_at`, etc.) into a `LocalDate` (`YYYY-MM-DD`) in `timeZone`. */
+export function isoToLocalDate(iso: ISODateTime, timeZone: string = CLINIC_TIMEZONE): LocalDate {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new RangeError(`Timestamp ISO inválido para data local: "${iso}".`);
+  }
+  return formatDateInTimeZone(parsed, timeZone);
+}
+
+/** Add calendar months to a `LocalDate` clamping month-end days cleanly (no timezone drift). */
+export function addMonthsToLocalDate(date: LocalDate, months: number): LocalDate {
+  const parts = parseLocalDateParts(date);
+  if (!parts) {
+    throw new RangeError(`Data base inválida para cálculo mensal: "${date}".`);
+  }
+  const zeroBasedMonth = parts.month - 1 + months;
+  const targetYear = parts.year + Math.floor(zeroBasedMonth / 12);
+  const targetMonth = (((zeroBasedMonth % 12) + 12) % 12) + 1;
+  const lastDayOfTargetMonth = new Date(Date.UTC(targetYear, targetMonth, 0)).getUTCDate();
+  const targetDay = Math.min(parts.day, lastDayOfTargetMonth);
+
+  return `${String(targetYear).padStart(4, "0")}-${String(targetMonth).padStart(2, "0")}-${String(targetDay).padStart(2, "0")}` as LocalDate;
 }
 
 /** Calculate full completed years between `birthDate` and `referenceDate` (defaults to clinic today). */

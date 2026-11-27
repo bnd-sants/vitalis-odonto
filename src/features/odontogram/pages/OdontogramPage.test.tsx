@@ -75,6 +75,7 @@ const mocks = vi.hoisted(() => ({
   getSession: vi.fn<() => Promise<AuthSession | null>>(),
   getPatientById: vi.fn(),
   getCurrentAnamnesis: vi.fn<AnamnesisRepository["getCurrent"]>(),
+  getAlertSummary: vi.fn<AnamnesisRepository["getAlertSummary"]>(),
   listRecords: vi.fn<OdontogramRepository["listRecords"]>(),
   addRecord: vi.fn<OdontogramRepository["addRecord"]>(),
   closeRecord: vi.fn<OdontogramRepository["closeRecord"]>(),
@@ -113,6 +114,7 @@ vi.mock("@/features/clinical/anamnesis/api/anamnesis.repository", async (importO
     anamnesisRepository: {
       ...actual.anamnesisRepository,
       getCurrent: mocks.getCurrentAnamnesis,
+      getAlertSummary: mocks.getAlertSummary,
     },
   };
 });
@@ -124,15 +126,18 @@ vi.mock("@/features/odontogram/api/odontogram.repository", async (importOriginal
     ...actual,
     odontogramRepository: {
       listRecords: mocks.listRecords,
+      getRecordById: vi.fn(),
       addRecord: mocks.addRecord,
       closeRecord: mocks.closeRecord,
       listPreliminaryPlanItems: mocks.listPreliminaryPlanItems,
       addPreliminaryPlanItem: mocks.addPreliminaryPlanItem,
+      consumePreliminaryPlanItems: vi.fn().mockResolvedValue(0),
     },
   };
 });
 
 import { createInMemoryOdontogramRepository } from "@/features/odontogram/api/odontogram.repository";
+import { deriveClinicalAlerts } from "@/features/clinical";
 
 function renderOdontogram(onEmit?: (item: PreliminaryPlanItem) => void) {
   const queryClient = new QueryClient({
@@ -169,6 +174,7 @@ describe("OdontogramPage — testes comportamentais DOM", () => {
     mocks.getSession.mockResolvedValue({ user: DENTIST, clinic: CLINIC, mode: "demo" });
     mocks.getPatientById.mockResolvedValue(PATIENT);
     mocks.getCurrentAnamnesis.mockResolvedValue(null);
+    mocks.getAlertSummary.mockResolvedValue(deriveClinicalAlerts(null));
 
     mocks.listRecords.mockImplementation((actor, id) => repo.listRecords(actor, id));
     mocks.addRecord.mockImplementation((actor, id, input) => repo.addRecord(actor, id, input));

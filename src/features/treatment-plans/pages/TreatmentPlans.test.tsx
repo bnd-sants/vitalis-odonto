@@ -101,12 +101,15 @@ const mocks = vi.hoisted(() => ({
   getSession: vi.fn<() => Promise<AuthSession | null>>(),
   getPatientById: vi.fn(),
   getCurrentAnamnesis: vi.fn<AnamnesisRepository["getCurrent"]>(),
+  getAlertSummary: vi.fn<AnamnesisRepository["getAlertSummary"]>(),
   listEvolutions: vi.fn<EvolutionsRepository["listByPatient"]>(),
   listRecords: vi.fn<OdontogramRepository["listRecords"]>(),
+  getRecordById: vi.fn<OdontogramRepository["getRecordById"]>(),
   addRecord: vi.fn<OdontogramRepository["addRecord"]>(),
   closeRecord: vi.fn<OdontogramRepository["closeRecord"]>(),
   listPreliminaryPlanItems: vi.fn<OdontogramRepository["listPreliminaryPlanItems"]>(),
   addPreliminaryPlanItem: vi.fn<OdontogramRepository["addPreliminaryPlanItem"]>(),
+  consumePreliminaryPlanItems: vi.fn<OdontogramRepository["consumePreliminaryPlanItems"]>(),
   listPlansByPatient: vi.fn<TreatmentPlansRepository["listPlansByPatient"]>(),
   getPlanById: vi.fn<TreatmentPlansRepository["getPlanById"]>(),
   listPendingItemsForPatient: vi.fn<TreatmentPlansRepository["listPendingItemsForPatient"]>(),
@@ -148,6 +151,7 @@ vi.mock("@/features/clinical/anamnesis/api/anamnesis.repository", async (importO
     anamnesisRepository: {
       ...actual.anamnesisRepository,
       getCurrent: mocks.getCurrentAnamnesis,
+      getAlertSummary: mocks.getAlertSummary,
     },
   };
 });
@@ -173,10 +177,12 @@ vi.mock("@/features/odontogram/api/odontogram.repository", async (importOriginal
     ...actual,
     odontogramRepository: {
       listRecords: mocks.listRecords,
+      getRecordById: mocks.getRecordById,
       addRecord: mocks.addRecord,
       closeRecord: mocks.closeRecord,
       listPreliminaryPlanItems: mocks.listPreliminaryPlanItems,
       addPreliminaryPlanItem: mocks.addPreliminaryPlanItem,
+      consumePreliminaryPlanItems: mocks.consumePreliminaryPlanItems,
     },
   };
 });
@@ -203,6 +209,7 @@ vi.mock("@/features/treatment-plans/api/treatment-plans.repository", async (impo
 
 import { createInMemoryOdontogramRepository } from "@/features/odontogram/api/odontogram.repository";
 import { createInMemoryTreatmentPlansRepository } from "@/features/treatment-plans/api/treatment-plans.repository";
+import { deriveClinicalAlerts } from "@/features/clinical";
 
 function renderApp(initialEntries: string[]) {
   const queryClient = new QueryClient({
@@ -257,15 +264,23 @@ describe("TreatmentPlans — fluxo odontograma → orçamento → parcelas → i
         id === PATIENT.id && actor.user.clinic_id === CLINIC.id ? PATIENT : null,
       listEvolutionsByPatient: async (actor, id) =>
         id === PATIENT.id && actor.user.clinic_id === CLINIC.id ? [INITIAL_EVOLUTION] : [],
+      getOdontogramRecordById: (actor, patId, recId) => odoRepo.getRecordById(actor, patId, recId),
+      consumePreliminaryPlanItems: (actor, patId, recordIds) =>
+        odoRepo.consumePreliminaryPlanItems(actor, patId, { recordIds }),
+      applyOdontogramCompletion: (actor, patId, update) => odoRepo.addRecord(actor, patId, update),
       nowProvider: () => new Date("2026-11-22T15:00:00.000Z"),
     });
 
     mocks.getSession.mockResolvedValue({ user: DENTIST, clinic: CLINIC, mode: "demo" });
     mocks.getPatientById.mockResolvedValue(PATIENT);
     mocks.getCurrentAnamnesis.mockResolvedValue(null);
+    mocks.getAlertSummary.mockResolvedValue(deriveClinicalAlerts(null));
     mocks.listEvolutions.mockResolvedValue([INITIAL_EVOLUTION]);
 
     mocks.listRecords.mockImplementation((actor, id) => odoRepo.listRecords(actor, id));
+    mocks.getRecordById.mockImplementation((actor, id, recId) =>
+      odoRepo.getRecordById(actor, id, recId),
+    );
     mocks.addRecord.mockImplementation((actor, id, input) => odoRepo.addRecord(actor, id, input));
     mocks.closeRecord.mockImplementation((actor, id, recId) =>
       odoRepo.closeRecord(actor, id, recId),
@@ -275,6 +290,9 @@ describe("TreatmentPlans — fluxo odontograma → orçamento → parcelas → i
     );
     mocks.addPreliminaryPlanItem.mockImplementation((actor, id, input) =>
       odoRepo.addPreliminaryPlanItem(actor, id, input),
+    );
+    mocks.consumePreliminaryPlanItems.mockImplementation((actor, id, input) =>
+      odoRepo.consumePreliminaryPlanItems(actor, id, input),
     );
 
     mocks.listPlansByPatient.mockImplementation((actor, id) =>

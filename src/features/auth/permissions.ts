@@ -11,6 +11,8 @@ export type AppPermission =
   | "plans:read"
   | "plans:write"
   | "finance:access"
+  | "finance:write"
+  | "finance:cancel"
   | "settings:access";
 
 const PERMISSION_ROLES: Record<AppPermission, readonly UserRole[]> = {
@@ -24,6 +26,8 @@ const PERMISSION_ROLES: Record<AppPermission, readonly UserRole[]> = {
   "plans:read": ["dentista", "recepcionista", "gestor"],
   "plans:write": ["dentista"],
   "finance:access": ["recepcionista", "gestor"],
+  "finance:write": ["recepcionista", "gestor"],
+  "finance:cancel": ["gestor"],
   "settings:access": ["gestor"],
 };
 

@@ -19,6 +19,7 @@ import {
   type Cents,
   type LocalDate,
   type Patient,
+  type ToothCondition,
   type ToothFDI,
   type ToothFace,
   type TreatmentItem,
@@ -58,6 +59,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -105,6 +107,17 @@ function centsToPlainInput(cents: Cents): string {
   const whole = Math.floor(cents / 100);
   const frac = String(cents % 100).padStart(2, "0");
   return `${whole},${frac}`;
+}
+
+function suggestCompletionOdontogramState(item: TreatmentItem): ToothCondition {
+  const code = item.procedure_code.toUpperCase();
+  if (code.startsWith("ENDO")) return "canal_endodontia";
+  if (code.startsWith("EXO")) return "ausente";
+  if (code.startsWith("IMPL")) return "implante";
+  if (item.faces.length > 0 || code.startsWith("REST") || code.startsWith("COROA")) {
+    return "restaurado";
+  }
+  return "higido";
 }
 
 function makeRowKey(): string {
@@ -175,6 +188,9 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
   // Complete / cancel item dialogs
   const [completeTargetItem, setCompleteTargetItem] = useState<TreatmentItem | null>(null);
   const [selectedEvolutionId, setSelectedEvolutionId] = useState("");
+  const [updateOdontogramOnComplete, setUpdateOdontogramOnComplete] = useState(true);
+  const [completionOdontogramState, setCompletionOdontogramState] =
+    useState<ToothCondition>("restaurado");
   const [completeError, setCompleteError] = useState<string | null>(null);
   const [cancelTargetItem, setCancelTargetItem] = useState<TreatmentItem | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -497,6 +513,10 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
         input: {
           status: "concluido",
           clinical_evolution_id: selectedEvolutionId,
+          odontogram_update_state:
+            completeTargetItem.tooth_fdi && updateOdontogramOnComplete
+              ? completionOdontogramState
+              : undefined,
         },
       });
       setCompleteTargetItem(null);
@@ -782,6 +802,9 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
                                 onClick={() => {
                                   setCompleteError(null);
                                   setSelectedEvolutionId(evolutions[0]?.id ?? "");
+                                  const suggestedState = suggestCompletionOdontogramState(item);
+                                  setUpdateOdontogramOnComplete(Boolean(item.tooth_fdi));
+                                  setCompletionOdontogramState(suggestedState);
                                   setCompleteTargetItem(item);
                                 }}
                               >
@@ -1129,6 +1152,50 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+            )}
+
+            {completeTargetItem?.tooth_fdi && (
+              <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-3">
+                <div className="flex items-start gap-2">
+                  <Checkbox
+                    id="complete-update-odontogram"
+                    checked={updateOdontogramOnComplete}
+                    onCheckedChange={(checked) => setUpdateOdontogramOnComplete(checked === true)}
+                  />
+                  <Label
+                    htmlFor="complete-update-odontogram"
+                    className="cursor-pointer text-xs leading-snug font-medium"
+                  >
+                    Atualizar odontograma do dente {completeTargetItem.tooth_fdi} ao confirmar
+                    conclusão (OD-06)
+                  </Label>
+                </div>
+
+                {updateOdontogramOnComplete && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="complete-odo-state">Novo estado no odontograma</Label>
+                    <Select
+                      value={completionOdontogramState}
+                      onValueChange={(v) => setCompletionOdontogramState(v as ToothCondition)}
+                    >
+                      <SelectTrigger id="complete-odo-state">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {completeTargetItem.faces.length > 0 && (
+                          <SelectItem value="restaurado">Restaurado (nas faces do item)</SelectItem>
+                        )}
+                        <SelectItem value="canal_endodontia">
+                          Canal / Endodontia (dente inteiro)
+                        </SelectItem>
+                        <SelectItem value="ausente">Ausente (dente inteiro)</SelectItem>
+                        <SelectItem value="implante">Implante (dente inteiro)</SelectItem>
+                        <SelectItem value="higido">Hígido</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
               </div>
             )}
 

@@ -39,8 +39,18 @@ export interface AddPreliminaryPlanItemInput {
   notes?: string;
 }
 
+export interface ConsumePreliminaryPlanItemsInput {
+  itemIds?: readonly ID[];
+  recordIds?: readonly ID[];
+}
+
 export interface OdontogramRepository {
   listRecords(actor: OdontogramActor, patientId: ID): Promise<OdontogramRecord[]>;
+  getRecordById(
+    actor: OdontogramActor,
+    patientId: ID,
+    recordId: ID,
+  ): Promise<OdontogramRecord | null>;
   addRecord(
     actor: OdontogramActor,
     patientId: ID,
@@ -53,6 +63,11 @@ export interface OdontogramRepository {
     patientId: ID,
     input: AddPreliminaryPlanItemInput,
   ): Promise<PreliminaryPlanItem>;
+  consumePreliminaryPlanItems(
+    actor: OdontogramActor,
+    patientId: ID,
+    input: ConsumePreliminaryPlanItemsInput,
+  ): Promise<number>;
 }
 
 const FICTITIOUS_DEMO_RECORDS: OdontogramRecord[] = [
@@ -160,7 +175,13 @@ export class InMemoryOdontogramRepository implements OdontogramRepository {
       options.getPatientById ??
       ((actor, patientId) =>
         patientsRepository.getById(
-          { userId: actor.user.id, clinicId: actor.user.clinic_id },
+          {
+            userId: actor.user.id,
+            clinicId: actor.user.clinic_id,
+            roles: actor.user.roles,
+            cro: actor.user.cro,
+            active: actor.user.active,
+          },
           patientId,
         ));
     this.nowProvider = options.nowProvider ?? (() => new Date());
@@ -185,6 +206,24 @@ export class InMemoryOdontogramRepository implements OdontogramRepository {
       .filter((r) => r.clinic_id === actor.user.clinic_id && r.patient_id === patientId)
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
       .map(cloneRecord);
+  }
+
+  async getRecordById(
+    actor: OdontogramActor,
+    patientId: ID,
+    recordId: ID,
+  ): Promise<OdontogramRecord | null> {
+    if (
+      !hasPermission(actor.user, "clinical:access") &&
+      !hasPermission(actor.user, "plans:write")
+    ) {
+      throw new ForbiddenError("Usuário sem permissão para consultar achado do odontograma.");
+    }
+    const found = this.records.find(
+      (r) =>
+        r.id === recordId && r.clinic_id === actor.user.clinic_id && r.patient_id === patientId,
+    );
+    return found ? cloneRecord(found) : null;
   }
 
   async addRecord(
@@ -371,6 +410,39 @@ export class InMemoryOdontogramRepository implements OdontogramRepository {
     // Planejamento é apenas overlay e nunca altera nem encerra registros diagnósticos (OD-05)
     this.preliminaryItems.push(clonePreliminaryItem(item));
     return clonePreliminaryItem(item);
+  }
+
+  async consumePreliminaryPlanItems(
+    actor: OdontogramActor,
+    patientId: ID,
+    input: ConsumePreliminaryPlanItemsInput,
+  ): Promise<number> {
+    if (
+      !hasPermission(actor.user, "clinical:access") &&
+      !hasPermission(actor.user, "plans:write")
+    ) {
+      throw new ForbiddenError("Usuário sem permissão para consumir itens preliminares.");
+    }
+    const itemIdSet = new Set(input.itemIds ?? []);
+    const recordIdSet = new Set(input.recordIds ?? []);
+    if (itemIdSet.size === 0 && recordIdSet.size === 0) {
+      return 0;
+    }
+
+    const before = this.preliminaryItems.length;
+    this.preliminaryItems = this.preliminaryItems.filter((item) => {
+      if (item.clinic_id !== actor.user.clinic_id || item.patient_id !== patientId) {
+        return true;
+      }
+      if (itemIdSet.has(item.id)) {
+        return false;
+      }
+      if (item.odontogram_record_id && recordIdSet.has(item.odontogram_record_id)) {
+        return false;
+      }
+      return true;
+    });
+    return before - this.preliminaryItems.length;
   }
 }
 

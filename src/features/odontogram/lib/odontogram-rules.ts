@@ -91,6 +91,9 @@ export interface ReplacementOdontogramDraft {
   notes?: string;
 }
 
+/** Unified target slice for planned procedure overlays on `OdontogramCanvas`. */
+export type PlannedOverlayTarget = Pick<PreliminaryPlanItem, "tooth_fdi" | "faces">;
+
 export interface ToothVisualSummary {
   toothFdi: ToothFDI;
   activeRecords: OdontogramRecord[];
@@ -288,7 +291,7 @@ export function defaultProcedureLabelForRecord(
 export function resolveToothVisualSummary(
   toothFdi: ToothFDI,
   records: readonly OdontogramRecord[],
-  preliminaryPlanItems: readonly PreliminaryPlanItem[],
+  preliminaryPlanItems: readonly PlannedOverlayTarget[],
 ): ToothVisualSummary {
   const activeRecords = records.filter((r) => r.tooth_fdi === toothFdi && r.active);
   const wholeToothStates: ToothCondition[] = [];

@@ -36,7 +36,7 @@ export function LoginPage() {
     (location.state as { from?: string } | null)?.from &&
     (location.state as { from?: string }).from !== "/login"
       ? (location.state as { from: string }).from
-      : "/pacientes";
+      : "/agenda";
 
   const {
     register,

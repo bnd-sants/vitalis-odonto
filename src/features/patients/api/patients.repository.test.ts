@@ -1,9 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { ConflictError, ValidationError } from "@/shared/api/client";
+import { ConflictError, ForbiddenError, ValidationError } from "@/shared/api/client";
 import { createInMemoryPatientsRepository } from "@/features/patients/api/patients.repository";
 
-const actorClinicA = { userId: "user-a", clinicId: "clinic-a" };
-const actorClinicB = { userId: "user-b", clinicId: "clinic-b" };
+const actorClinicA = {
+  userId: "user-a",
+  clinicId: "clinic-a",
+  roles: ["recepcionista"] as const,
+  active: true,
+};
+const actorClinicB = {
+  userId: "user-b",
+  clinicId: "clinic-b",
+  roles: ["recepcionista"] as const,
+  active: true,
+};
 
 describe("InMemoryPatientsRepository", () => {
   it("isola pacientes por clinic_id (tenant)", async () => {
@@ -79,5 +89,34 @@ describe("InMemoryPatientsRepository", () => {
     expect(await repo.list(actorClinicA, { search: "714287" })).toHaveLength(1);
     expect(await repo.list(actorClinicA, { search: "98888" })).toHaveLength(1);
     expect(await repo.list(actorClinicA, { search: "inexistente" })).toHaveLength(0);
+  });
+
+  it("aplica RBAC e bloqueia usuário inativo ou sem papel permitido no adapter", async () => {
+    const repo = createInMemoryPatientsRepository([]);
+
+    await expect(
+      repo.create(
+        { userId: "inactive-1", clinicId: "clinic-a", roles: ["recepcionista"], active: false },
+        { full_name: "Paciente Inativo", birth_date: "1990-01-01", phone_e164: "91988887777" },
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+
+    await expect(
+      repo.list({ userId: "no-role", clinicId: "clinic-a", roles: [], active: true }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+
+    const created = await repo.create(actorClinicA, {
+      full_name: "Paciente Válido",
+      birth_date: "1990-01-01",
+      phone_e164: "91988887777",
+    });
+
+    await expect(
+      repo.update(
+        { userId: "dent-no-cro", clinicId: "clinic-a", roles: ["dentista"], active: true },
+        created.id,
+        { full_name: "Paciente Alterado", birth_date: "1990-01-01", phone_e164: "91988887777" },
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenError);
   });
 });

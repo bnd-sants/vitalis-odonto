@@ -60,14 +60,12 @@ const NAV_ITEMS: NavItem[] = [
     label: "Financeiro",
     Icon: CircleDollarSign,
     permission: "finance:access",
-    badgeText: "Etapa 05",
   },
   {
     to: "/configuracoes",
     label: "Configurações",
     Icon: Settings,
     permission: "settings:access",
-    badgeText: "Etapa 05",
   },
 ];
 
@@ -158,8 +156,8 @@ export function AppLayout() {
 
       <div className="border-t border-border p-3">
         <div className="mb-2 rounded-lg bg-primary-50/70 px-3 py-2 text-[11px] text-primary-800">
-          <strong className="block font-semibold">Modo Demo (em memória)</strong>
-          Sem persistência em servidor nesta etapa.
+          <strong className="block font-semibold">Modo DEMO (em memória)</strong>
+          Go-live bloqueado sem Auth + API + backup + HTTPS.
         </div>
         <button
           type="button"

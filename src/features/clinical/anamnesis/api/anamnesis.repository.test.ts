@@ -100,9 +100,14 @@ describe("InMemoryAnamnesisRepository", () => {
       pregnancy: "nao",
     });
 
-    const operationalCurrent = await repo.getCurrent({ user: RECEPTIONIST }, PATIENT.id);
-    expect(operationalCurrent?.allergies[0]?.substance).toBe("Látex");
+    const alertSummary = await repo.getAlertSummary({ user: RECEPTIONIST }, PATIENT.id);
+    expect(alertSummary.hasAnamnesis).toBe(true);
+    expect(alertSummary.criticalAlerts.some((a) => a.label.includes("Látex"))).toBe(true);
+    expect("chief_complaint" in alertSummary).toBe(false);
 
+    await expect(repo.getCurrent({ user: RECEPTIONIST }, PATIENT.id)).rejects.toBeInstanceOf(
+      ForbiddenError,
+    );
     await expect(repo.listVersions({ user: RECEPTIONIST }, PATIENT.id)).rejects.toBeInstanceOf(
       ForbiddenError,
     );

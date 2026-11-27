@@ -8,8 +8,11 @@ import type {
   User,
 } from "@/shared/types/domain";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/shared/api/client";
+import { DEMO_CHAIRS, sharedDemoDirectoryStore } from "@/shared/api/demo-directory-store";
 import { getTodayLocalDate } from "@/shared/lib/date";
 import { DEMO_CLINIC, DEMO_USERS, canManageAppointment, hasPermission } from "@/features/auth";
+
+export { DEMO_CHAIRS };
 import { patientsRepository } from "@/features/patients";
 import {
   canRecordArrival,
@@ -60,33 +63,6 @@ export interface ScheduleRepository {
   recordArrival(actor: ScheduleActor, id: ID): Promise<Appointment>;
   markWhatsAppClicked(actor: ScheduleActor, id: ID): Promise<Appointment>;
 }
-
-export const DEMO_CHAIRS: Chair[] = [
-  {
-    id: "44444444-4444-4444-8444-444444444401",
-    clinic_id: DEMO_CLINIC.id,
-    name: "Cadeira 01 — Clínica Geral",
-    active: true,
-    created_at: "2026-01-10T12:00:00.000Z",
-    updated_at: "2026-01-10T12:00:00.000Z",
-  },
-  {
-    id: "44444444-4444-4444-8444-444444444402",
-    clinic_id: DEMO_CLINIC.id,
-    name: "Cadeira 02 — Endodontia",
-    active: true,
-    created_at: "2026-01-10T12:00:00.000Z",
-    updated_at: "2026-01-10T12:00:00.000Z",
-  },
-  {
-    id: "44444444-4444-4444-8444-444444444403",
-    clinic_id: DEMO_CLINIC.id,
-    name: "Cadeira 03 — Odontopediatria",
-    active: true,
-    created_at: "2026-01-10T12:00:00.000Z",
-    updated_at: "2026-01-10T12:00:00.000Z",
-  },
-];
 
 export function createFictitiousDemoAppointments(
   baseDate: LocalDate = getTodayLocalDate(),
@@ -174,8 +150,8 @@ export interface InMemoryScheduleRepositoryOptions {
 
 export class InMemoryScheduleRepository implements ScheduleRepository {
   private records: Appointment[];
-  private readonly chairs: Chair[];
-  private readonly users: User[];
+  private readonly injectedChairs: Chair[] | null;
+  private readonly injectedUsers: User[] | null;
   private readonly getPatientById: (actor: ScheduleActor, patientId: ID) => Promise<Patient | null>;
   private readonly nowProvider: () => Date;
   private readonly simulatedAsyncDelayMs: number;
@@ -185,13 +161,21 @@ export class InMemoryScheduleRepository implements ScheduleRepository {
     this.records = (options.initialAppointments ?? createFictitiousDemoAppointments()).map(
       cloneAppointment,
     );
-    this.chairs = (options.chairs ?? DEMO_CHAIRS).map((c) => ({ ...c }));
-    this.users = (options.users ?? DEMO_USERS).map((u) => ({ ...u, roles: [...u.roles] }));
+    this.injectedChairs = options.chairs ? options.chairs.map((c) => ({ ...c })) : null;
+    this.injectedUsers = options.users
+      ? options.users.map((u) => ({ ...u, roles: [...u.roles] }))
+      : null;
     this.getPatientById =
       options.getPatientById ??
       ((actor, patientId) =>
         patientsRepository.getById(
-          { userId: actor.user.id, clinicId: actor.user.clinic_id },
+          {
+            userId: actor.user.id,
+            clinicId: actor.user.clinic_id,
+            roles: actor.user.roles,
+            cro: actor.user.cro,
+            active: actor.user.active,
+          },
           patientId,
         ));
     this.nowProvider = options.nowProvider ?? (() => new Date());
@@ -228,8 +212,22 @@ export class InMemoryScheduleRepository implements ScheduleRepository {
     }
   }
 
+  private getDirectoryChairs(clinicId: ID): Chair[] {
+    if (this.injectedChairs !== null) {
+      return this.injectedChairs.filter((c) => c.clinic_id === clinicId);
+    }
+    return sharedDemoDirectoryStore.listChairs(clinicId);
+  }
+
+  private getDirectoryUsers(clinicId: ID): User[] {
+    if (this.injectedUsers !== null) {
+      return this.injectedUsers.filter((u) => u.clinic_id === clinicId);
+    }
+    return sharedDemoDirectoryStore.listUsers(clinicId);
+  }
+
   private assertValidDentist(clinicId: ID, dentistId: ID): User {
-    const dentist = this.users.find((u) => u.id === dentistId && u.clinic_id === clinicId);
+    const dentist = this.getDirectoryUsers(clinicId).find((u) => u.id === dentistId);
     if (!dentist) {
       throw new ValidationError("Dentista não encontrado nesta clínica.");
     }
@@ -240,7 +238,7 @@ export class InMemoryScheduleRepository implements ScheduleRepository {
   }
 
   private assertValidChair(clinicId: ID, chairId: ID): Chair {
-    const chair = this.chairs.find((c) => c.id === chairId && c.clinic_id === clinicId);
+    const chair = this.getDirectoryChairs(clinicId).find((c) => c.id === chairId);
     if (!chair) {
       throw new ValidationError("Cadeira não encontrada nesta clínica.");
     }
@@ -252,21 +250,15 @@ export class InMemoryScheduleRepository implements ScheduleRepository {
 
   async listChairs(actor: ScheduleActor): Promise<Chair[]> {
     this.assertCanViewSchedule(actor);
-    return this.chairs
-      .filter((c) => c.clinic_id === actor.user.clinic_id && c.active)
+    return this.getDirectoryChairs(actor.user.clinic_id)
+      .filter((c) => c.active)
       .map((c) => ({ ...c }));
   }
 
   async listDentists(actor: ScheduleActor): Promise<User[]> {
     this.assertCanViewSchedule(actor);
-    return this.users
-      .filter(
-        (u) =>
-          u.clinic_id === actor.user.clinic_id &&
-          u.active &&
-          u.roles.includes("dentista") &&
-          Boolean(u.cro?.trim()),
-      )
+    return this.getDirectoryUsers(actor.user.clinic_id)
+      .filter((u) => u.active && u.roles.includes("dentista") && Boolean(u.cro?.trim()))
       .map((u) => ({ ...u, roles: [...u.roles] }));
   }
 

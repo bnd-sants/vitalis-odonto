@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addCents,
   formatCentsToBRL,
+  formatSignedCentsToBRL,
   isValidCents,
   parseBRLToCents,
   subtractCents,
@@ -44,5 +45,8 @@ describe("money helpers (Cents)", () => {
     expect(subtractCents(a, b)).toBe(10100);
     expect(() => subtractCents(b, a)).toThrow(RangeError);
     expect(formatCentsToBRL(a)).toMatch(/R\$\s*150,50/);
+    expect(formatSignedCentsToBRL(-5525)).toMatch(/-R\$\s*55,25/);
+    expect(formatSignedCentsToBRL(0)).toMatch(/R\$\s*0,00/);
+    expect(() => formatSignedCentsToBRL(10.5)).toThrow(RangeError);
   });
 });

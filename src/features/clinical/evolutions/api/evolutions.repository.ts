@@ -78,7 +78,13 @@ export class InMemoryEvolutionsRepository implements EvolutionsRepository {
       options.getPatientById ??
       ((actor, patientId) =>
         patientsRepository.getById(
-          { userId: actor.user.id, clinicId: actor.user.clinic_id },
+          {
+            userId: actor.user.id,
+            clinicId: actor.user.clinic_id,
+            roles: actor.user.roles,
+            cro: actor.user.cro,
+            active: actor.user.active,
+          },
           patientId,
         ));
     this.getAppointmentById =
@@ -93,6 +99,27 @@ export class InMemoryEvolutionsRepository implements EvolutionsRepository {
   private assertClinicalAccess(actor: EvolutionActor): void {
     if (!hasPermission(actor.user, "clinical:access")) {
       throw new ForbiddenError("Apenas dentistas ativos com CRO acessam evoluções clínicas.");
+    }
+  }
+
+  private async assertValidAppointment(
+    actor: EvolutionActor,
+    patientId: ID,
+    appointmentId?: ID,
+  ): Promise<void> {
+    if (!appointmentId) {
+      return;
+    }
+    const clinicId = actor.user.clinic_id;
+    const appointment = await this.getAppointmentById(actor, appointmentId);
+    if (
+      !appointment ||
+      appointment.clinic_id !== clinicId ||
+      appointment.patient_id !== patientId
+    ) {
+      throw new ValidationError(
+        "Agendamento vinculado não pertence a este paciente ou à mesma clínica.",
+      );
     }
   }
 
@@ -128,18 +155,7 @@ export class InMemoryEvolutionsRepository implements EvolutionsRepository {
       throw new NotFoundError("Paciente não encontrado nesta clínica.");
     }
 
-    if (data.appointment_id) {
-      const appointment = await this.getAppointmentById(actor, data.appointment_id);
-      if (
-        !appointment ||
-        appointment.clinic_id !== clinicId ||
-        appointment.patient_id !== patientId
-      ) {
-        throw new ValidationError(
-          "Agendamento vinculado não pertence a este paciente ou à mesma clínica.",
-        );
-      }
-    }
+    await this.assertValidAppointment(actor, patientId, data.appointment_id);
 
     const created: ClinicalEvolution = {
       id: generateUuid(),
@@ -180,11 +196,14 @@ export class InMemoryEvolutionsRepository implements EvolutionsRepository {
       throw new NotFoundError("Evolução original não encontrada para criação de adendo.");
     }
 
+    const appointmentId = data.appointment_id ?? original.appointment_id;
+    await this.assertValidAppointment(actor, patientId, appointmentId);
+
     const addendum: ClinicalEvolution = {
       id: generateUuid(),
       clinic_id: clinicId,
       patient_id: patientId,
-      appointment_id: data.appointment_id ?? original.appointment_id,
+      appointment_id: appointmentId,
       author_id: actor.user.id,
       subjective: data.subjective,
       objective: data.objective,

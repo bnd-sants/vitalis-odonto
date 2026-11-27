@@ -227,7 +227,7 @@ export function PatientForm({
               <Label htmlFor="guardian-relationship">Vínculo / parentesco *</Label>
               <Input
                 id="guardian-relationship"
-                placeholder="Ex.: Mãe, Pai, Tutor legal"
+                placeholder="Ex.: Mãe, Pai, Responsável legal"
                 {...register("guardian.relationship")}
               />
               {errors.guardian?.relationship && (

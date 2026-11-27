@@ -36,7 +36,9 @@ export function subscribeTheme(listener: Listener) {
 export function watchSystemTheme() {
   if (typeof window === "undefined") return () => {};
   const mql = window.matchMedia("(prefers-color-scheme: dark)");
-  const handler = () => { if (getStoredTheme() === "system") applyTheme("system"); };
+  const handler = () => {
+    if (getStoredTheme() === "system") applyTheme("system");
+  };
   mql.addEventListener("change", handler);
   return () => mql.removeEventListener("change", handler);
 }

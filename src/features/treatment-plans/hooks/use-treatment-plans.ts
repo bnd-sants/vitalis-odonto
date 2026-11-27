@@ -68,6 +68,8 @@ export function useCreateDraftPlanMutation(patientId: ID) {
       treatmentPlansRepository.createDraftPlan(requirePlanActor(session), patientId, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.treatmentPlans.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.finance.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.odontogram.all });
     },
   });
 }
@@ -81,6 +83,8 @@ export function useUpdateDraftPlanMutation(planId: ID) {
       treatmentPlansRepository.updateDraftPlan(requirePlanActor(session), planId, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.treatmentPlans.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.finance.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.odontogram.all });
     },
   });
 }
@@ -94,6 +98,7 @@ export function useCreateRevisionDraftMutation() {
       treatmentPlansRepository.createRevisionDraft(requirePlanActor(session), sourcePlanId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.treatmentPlans.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.finance.all });
     },
   });
 }
@@ -107,6 +112,7 @@ export function useApprovePlanMutation(planId: ID) {
       treatmentPlansRepository.approvePlan(requirePlanActor(session), planId, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.treatmentPlans.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.finance.all });
     },
   });
 }
@@ -120,6 +126,8 @@ export function useUpdateTreatmentItemStatusMutation(planId: ID) {
       treatmentPlansRepository.updateItemStatus(requirePlanActor(session), planId, itemId, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.treatmentPlans.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.finance.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.odontogram.all });
     },
   });
 }

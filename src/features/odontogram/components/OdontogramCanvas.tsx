@@ -13,7 +13,7 @@ import {
 } from "@/features/odontogram/lib/fdi";
 import {
   resolveToothVisualSummary,
-  type PreliminaryPlanItem,
+  type PlannedOverlayTarget,
 } from "@/features/odontogram/lib/odontogram-rules";
 import { ToothFDI as ToothFDIComponent } from "@/features/odontogram/components/ToothFDI";
 import { OdontogramLegend } from "@/features/odontogram/components/OdontogramLegend";
@@ -25,7 +25,7 @@ interface OdontogramCanvasProps {
   selectedTooth: ToothFDI;
   onSelectTooth: (toothFdi: ToothFDI) => void;
   records: readonly OdontogramRecord[];
-  preliminaryPlanItems: readonly PreliminaryPlanItem[];
+  preliminaryPlanItems: readonly PlannedOverlayTarget[];
 }
 
 export function OdontogramCanvas({

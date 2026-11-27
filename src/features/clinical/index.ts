@@ -17,6 +17,7 @@ export {
   useAnamnesisVersionsQuery,
   useCreateAnamnesisVersionMutation,
   useCurrentAnamnesisQuery,
+  usePatientAlertSummaryQuery,
 } from "@/features/clinical/anamnesis/hooks/use-anamnesis";
 export { CriticalAlertsBar } from "@/features/clinical/anamnesis/components/CriticalAlertsBar";
 export { AnamnesisForm } from "@/features/clinical/anamnesis/components/AnamnesisForm";

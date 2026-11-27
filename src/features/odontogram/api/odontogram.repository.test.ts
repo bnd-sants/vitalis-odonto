@@ -131,5 +131,16 @@ describe("InMemoryOdontogramRepository", () => {
     expect(closedCanal.active).toBe(false);
     expect(closedCanal.ended_at).toBe("2026-11-22T12:00:00.000Z");
     expect(await repo.listRecords({ user: DENTIST }, PATIENT.id)).toHaveLength(2);
+
+    // Leitura pontual e consumo do preliminar após importação no plano
+    expect((await repo.getRecordById({ user: DENTIST }, PATIENT.id, rest.created.id))?.id).toBe(
+      rest.created.id,
+    );
+    expect(
+      await repo.consumePreliminaryPlanItems({ user: DENTIST }, PATIENT.id, {
+        recordIds: [rest.created.id],
+      }),
+    ).toBe(1);
+    expect(await repo.listPreliminaryPlanItems({ user: DENTIST }, PATIENT.id)).toHaveLength(0);
   });
 });

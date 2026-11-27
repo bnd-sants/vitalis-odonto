@@ -17,11 +17,13 @@ import {
   deriveClinicalAlerts,
   type ClinicalAlertCategory,
   type ClinicalAlertSeverity,
+  type ClinicalAlertSummary,
 } from "@/features/clinical/anamnesis/lib/alerts";
 import { Button } from "@/components/ui/button";
 
 interface CriticalAlertsBarProps {
-  anamnesis: Anamnesis | null | undefined;
+  anamnesis?: Anamnesis | null;
+  alertSummary?: ClinicalAlertSummary | null;
   isLoading?: boolean;
   className?: string;
 }
@@ -55,6 +57,7 @@ function getSeverityBadgeClass(severity: ClinicalAlertSeverity): string {
 
 export function CriticalAlertsBar({
   anamnesis,
+  alertSummary,
   isLoading = false,
   className,
 }: CriticalAlertsBarProps) {
@@ -74,7 +77,7 @@ export function CriticalAlertsBar({
     );
   }
 
-  const summary = deriveClinicalAlerts(anamnesis);
+  const summary = alertSummary ?? deriveClinicalAlerts(anamnesis);
   const hasCritical = summary.criticalAlerts.some(
     (a) => a.severity === "critical" || a.severity === "high",
   );

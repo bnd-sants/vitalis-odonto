@@ -1,4 +1,12 @@
-import type { ID } from "@/shared/types/domain";
+import type { ID, LocalDate, TransactionKind, TransactionStatus } from "@/shared/types/domain";
+
+export interface FinanceTransactionFilters {
+  status?: TransactionStatus | "all";
+  kind?: TransactionKind | "all";
+  fromDate?: LocalDate;
+  toDate?: LocalDate;
+  patientId?: ID;
+}
 
 export const queryKeys = {
   auth: {
@@ -30,6 +38,8 @@ export const queryKeys = {
     all: ["clinical"] as const,
     anamnesisCurrent: (clinicId: ID, patientId: ID) =>
       ["clinical", clinicId, "anamnesis", patientId, "current"] as const,
+    anamnesisAlertSummary: (clinicId: ID, patientId: ID) =>
+      ["clinical", clinicId, "anamnesis", patientId, "alert-summary"] as const,
     anamnesisVersions: (clinicId: ID, patientId: ID) =>
       ["clinical", clinicId, "anamnesis", patientId, "versions"] as const,
     evolutions: (clinicId: ID, patientId: ID) =>
@@ -49,5 +59,15 @@ export const queryKeys = {
     detail: (clinicId: ID, planId: ID) => ["treatment-plans", clinicId, "detail", planId] as const,
     pendingItems: (clinicId: ID, patientId: ID) =>
       ["treatment-plans", clinicId, "pending-items", patientId] as const,
+  },
+  finance: {
+    all: ["finance"] as const,
+    transactions: (clinicId: ID, filters?: FinanceTransactionFilters) =>
+      ["finance", clinicId, "transactions", filters ?? {}] as const,
+  },
+  settings: {
+    all: ["settings"] as const,
+    users: (clinicId: ID) => ["settings", clinicId, "users"] as const,
+    chairs: (clinicId: ID) => ["settings", clinicId, "chairs"] as const,
   },
 };

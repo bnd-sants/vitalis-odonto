@@ -23,6 +23,14 @@ export function formatCentsToBRL(cents: Cents): string {
   return brlFormatter.format(cents / 100);
 }
 
+/** Format a signed safe integer cent amount (such as cashflow net balance) as BRL. */
+export function formatSignedCentsToBRL(signedCents: number): string {
+  if (!Number.isSafeInteger(signedCents)) {
+    throw new RangeError(`Saldo monetário inválido em centavos: ${String(signedCents)}`);
+  }
+  return brlFormatter.format(signedCents / 100);
+}
+
 /**
  * Parse a BRL text input (e.g. "R$ 1.250,50", "150,5", "200") into `Cents` using string math.
  * Returns `null` when empty, negative, malformed, or having more than 2 decimal digits.

@@ -2,19 +2,28 @@ import type {
   Cents,
   ClinicalEvolution,
   ID,
+  OdontogramRecord,
   Patient,
+  ToothCondition,
   ToothFDI,
+  ToothFace,
   Transaction,
   TreatmentItem,
   TreatmentPlan,
   User,
 } from "@/shared/types/domain";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/shared/api/client";
+import {
+  createDemoTransactionsStore,
+  sharedDemoTransactionsStore,
+  type InMemoryDemoTransactionsStore,
+} from "@/shared/api/demo-transactions-store";
 import { toCents } from "@/shared/lib/money";
 import { getTodayLocalDate } from "@/shared/lib/date";
 import { DEMO_CLINIC, DEMO_USERS, hasPermission } from "@/features/auth";
 import { patientsRepository } from "@/features/patients";
 import { evolutionsRepository } from "@/features/clinical";
+import { getConditionScopeRequirement, odontogramRepository } from "@/features/odontogram";
 import {
   addMonthsToLocalDate,
   buildInstallments,
@@ -93,7 +102,6 @@ const DEMO_PLAN_PEDRO_ID = "99999999-9999-4999-8999-999999999902";
 function createDemoPlansSeed(): {
   plans: TreatmentPlan[];
   items: TreatmentItem[];
-  transactions: Transaction[];
 } {
   const validUntil = addMonthsToLocalDate(getTodayLocalDate(), 1);
   return {
@@ -170,25 +178,6 @@ function createDemoPlansSeed(): {
         created_at: "2026-02-10T16:20:00.000Z",
       },
     ],
-    transactions: [
-      {
-        id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01",
-        clinic_id: DEMO_CLINIC.id,
-        patient_id: "33333333-3333-4333-8333-333333333302",
-        treatment_plan_id: DEMO_PLAN_PEDRO_ID,
-        created_by: DEMO_USERS[1].id,
-        kind: "receita",
-        status: "pendente",
-        description: "Parcela 1/1 — Plano de tratamento",
-        category: "Tratamento odontológico",
-        amount_cents: toCents(12000),
-        due_date: addMonthsToLocalDate(getTodayLocalDate(), 1),
-        installment_no: 1,
-        installment_count: 1,
-        created_at: "2026-02-10T16:30:00.000Z",
-        updated_at: "2026-02-10T16:30:00.000Z",
-      },
-    ],
   };
 }
 
@@ -200,10 +189,6 @@ function cloneItem(item: TreatmentItem): TreatmentItem {
   return { ...item, faces: [...item.faces] };
 }
 
-function cloneTransaction(tx: Transaction): Transaction {
-  return { ...tx };
-}
-
 function generateUuid(prefix: string): ID {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
@@ -211,15 +196,39 @@ function generateUuid(prefix: string): ID {
   return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
 }
 
+export interface OdontogramCompletionUpdate {
+  tooth_fdi: ToothFDI;
+  whole_tooth: boolean;
+  faces: ToothFace[];
+  state: ToothCondition;
+  notes?: string;
+}
+
 export interface InMemoryTreatmentPlansRepositoryOptions {
   initialPlans?: TreatmentPlan[];
   initialItems?: TreatmentItem[];
   initialTransactions?: Transaction[];
+  transactionsStore?: InMemoryDemoTransactionsStore;
   getPatientById?: (actor: TreatmentPlanActor, patientId: ID) => Promise<Patient | null>;
   listEvolutionsByPatient?: (
     actor: TreatmentPlanActor,
     patientId: ID,
   ) => Promise<ClinicalEvolution[]>;
+  getOdontogramRecordById?: (
+    actor: TreatmentPlanActor,
+    patientId: ID,
+    recordId: ID,
+  ) => Promise<OdontogramRecord | null>;
+  consumePreliminaryPlanItems?: (
+    actor: TreatmentPlanActor,
+    patientId: ID,
+    recordIds: readonly ID[],
+  ) => Promise<number | void>;
+  applyOdontogramCompletion?: (
+    actor: TreatmentPlanActor,
+    patientId: ID,
+    update: OdontogramCompletionUpdate,
+  ) => Promise<unknown>;
   nowProvider?: () => Date;
   simulatedAsyncDelayMs?: number;
 }
@@ -227,7 +236,7 @@ export interface InMemoryTreatmentPlansRepositoryOptions {
 export class InMemoryTreatmentPlansRepository implements TreatmentPlansRepository {
   private plans: TreatmentPlan[];
   private items: TreatmentItem[];
-  private transactions: Transaction[];
+  private readonly transactionsStore: InMemoryDemoTransactionsStore;
   private readonly approvalIdempotencyKeys = new Map<string, ID>();
   private readonly clinicLocks = new Map<ID, Promise<void>>();
   private readonly getPatientById: (
@@ -238,6 +247,21 @@ export class InMemoryTreatmentPlansRepository implements TreatmentPlansRepositor
     actor: TreatmentPlanActor,
     patientId: ID,
   ) => Promise<ClinicalEvolution[]>;
+  private readonly getOdontogramRecordById: (
+    actor: TreatmentPlanActor,
+    patientId: ID,
+    recordId: ID,
+  ) => Promise<OdontogramRecord | null>;
+  private readonly consumePreliminaryPlanItems: (
+    actor: TreatmentPlanActor,
+    patientId: ID,
+    recordIds: readonly ID[],
+  ) => Promise<number | void>;
+  private readonly applyOdontogramCompletion: (
+    actor: TreatmentPlanActor,
+    patientId: ID,
+    update: OdontogramCompletionUpdate,
+  ) => Promise<unknown>;
   private readonly nowProvider: () => Date;
   private readonly simulatedAsyncDelayMs: number;
 
@@ -245,17 +269,41 @@ export class InMemoryTreatmentPlansRepository implements TreatmentPlansRepositor
     const seed = createDemoPlansSeed();
     this.plans = (options.initialPlans ?? seed.plans).map(clonePlan);
     this.items = (options.initialItems ?? seed.items).map(cloneItem);
-    this.transactions = (options.initialTransactions ?? seed.transactions).map(cloneTransaction);
+    this.transactionsStore =
+      options.transactionsStore ??
+      (options.initialTransactions !== undefined
+        ? createDemoTransactionsStore(options.initialTransactions)
+        : sharedDemoTransactionsStore);
     this.getPatientById =
       options.getPatientById ??
       ((actor, patientId) =>
         patientsRepository.getById(
-          { userId: actor.user.id, clinicId: actor.user.clinic_id },
+          {
+            userId: actor.user.id,
+            clinicId: actor.user.clinic_id,
+            roles: actor.user.roles,
+            cro: actor.user.cro,
+            active: actor.user.active,
+          },
           patientId,
         ));
     this.listEvolutionsByPatient =
       options.listEvolutionsByPatient ??
       ((actor, patientId) => evolutionsRepository.listByPatient({ user: actor.user }, patientId));
+    this.getOdontogramRecordById =
+      options.getOdontogramRecordById ??
+      ((actor, patientId, recordId) =>
+        odontogramRepository.getRecordById({ user: actor.user }, patientId, recordId));
+    this.consumePreliminaryPlanItems =
+      options.consumePreliminaryPlanItems ??
+      ((actor, patientId, recordIds) =>
+        odontogramRepository.consumePreliminaryPlanItems({ user: actor.user }, patientId, {
+          recordIds,
+        }));
+    this.applyOdontogramCompletion =
+      options.applyOdontogramCompletion ??
+      ((actor, patientId, update) =>
+        odontogramRepository.addRecord({ user: actor.user }, patientId, update));
     this.nowProvider = options.nowProvider ?? (() => new Date());
     this.simulatedAsyncDelayMs = options.simulatedAsyncDelayMs ?? 0;
   }
@@ -297,14 +345,58 @@ export class InMemoryTreatmentPlansRepository implements TreatmentPlansRepositor
     }
   }
 
+  /** Validate odontogram_record_id tenant/patient/tooth/faces integrity before saving items (P1-03). */
+  private async validateDraftItemsOrigin(
+    actor: TreatmentPlanActor,
+    patientId: ID,
+    items: readonly {
+      odontogram_record_id?: string;
+      tooth_fdi?: ToothFDI;
+      faces: readonly ToothFace[];
+    }[],
+  ): Promise<ID[]> {
+    const recordIdsToConsume: ID[] = [];
+    const clinicId = actor.user.clinic_id;
+
+    for (const item of items) {
+      const recordId = item.odontogram_record_id?.trim();
+      if (!recordId) {
+        continue;
+      }
+      const record = await this.getOdontogramRecordById(actor, patientId, recordId);
+      if (!record || record.clinic_id !== clinicId || record.patient_id !== patientId) {
+        throw new NotFoundError(
+          "Achado do odontograma vinculado não encontrado para este paciente ou clínica.",
+        );
+      }
+      if (item.tooth_fdi !== record.tooth_fdi) {
+        throw new ValidationError(
+          "O dente do procedimento deve coincidir com o achado do odontograma vinculado.",
+        );
+      }
+      if (!record.whole_tooth) {
+        const recordFaceSet = new Set(record.faces);
+        if (item.faces.length === 0 || item.faces.some((face) => !recordFaceSet.has(face))) {
+          throw new ValidationError(
+            "As faces informadas no item devem corresponder ao achado do odontograma vinculado.",
+          );
+        }
+      } else if (item.faces.length > 0) {
+        throw new ValidationError(
+          "Achado de dente inteiro no odontograma não aceita faces divergentes no item.",
+        );
+      }
+      recordIdsToConsume.push(record.id);
+    }
+
+    return recordIdsToConsume;
+  }
+
   private assembleDetails(plan: TreatmentPlan): TreatmentPlanWithDetails {
     const planItems = this.items
       .filter((i) => i.clinic_id === plan.clinic_id && i.treatment_plan_id === plan.id)
       .map(cloneItem);
-    const planTransactions = this.transactions
-      .filter((tx) => tx.clinic_id === plan.clinic_id && tx.treatment_plan_id === plan.id)
-      .sort((a, b) => (a.installment_no ?? 0) - (b.installment_no ?? 0))
-      .map(cloneTransaction);
+    const planTransactions = this.transactionsStore.listByPlan(plan.clinic_id, plan.id);
 
     return {
       plan: clonePlan(plan),
@@ -376,6 +468,12 @@ export class InMemoryTreatmentPlansRepository implements TreatmentPlansRepositor
         throw new ValidationError(err instanceof Error ? err.message : "Totais inválidos.");
       }
 
+      const consumedRecordIds = await this.validateDraftItemsOrigin(
+        actor,
+        patientId,
+        parsed.data.items,
+      );
+
       const nowIso = this.nowProvider().toISOString();
       const planId = generateUuid("plan");
       const createdPlan: TreatmentPlan = {
@@ -412,6 +510,10 @@ export class InMemoryTreatmentPlansRepository implements TreatmentPlansRepositor
           created_at: nowIso,
         };
         this.items.push(cloneItem(createdItem));
+      }
+
+      if (consumedRecordIds.length > 0) {
+        await this.consumePreliminaryPlanItems(actor, patientId, consumedRecordIds);
       }
 
       return this.assembleDetails(createdPlan);
@@ -451,6 +553,12 @@ export class InMemoryTreatmentPlansRepository implements TreatmentPlansRepositor
         throw new ValidationError(err instanceof Error ? err.message : "Totais inválidos.");
       }
 
+      const consumedRecordIds = await this.validateDraftItemsOrigin(
+        actor,
+        currentPlan.patient_id,
+        parsed.data.items,
+      );
+
       const nowIso = this.nowProvider().toISOString();
       const updatedPlan: TreatmentPlan = {
         ...currentPlan,
@@ -488,6 +596,10 @@ export class InMemoryTreatmentPlansRepository implements TreatmentPlansRepositor
           status: "planejado",
           created_at: previous?.created_at ?? nowIso,
         });
+      }
+
+      if (consumedRecordIds.length > 0) {
+        await this.consumePreliminaryPlanItems(actor, currentPlan.patient_id, consumedRecordIds);
       }
 
       return this.assembleDetails(updatedPlan);
@@ -614,13 +726,9 @@ export class InMemoryTreatmentPlansRepository implements TreatmentPlansRepositor
 
       // Enforce UNIQUE(treatment_plan_id, installment_no) constraint
       const existingInstallments = new Set(
-        this.transactions
-          .filter(
-            (tx) =>
-              tx.clinic_id === clinicId &&
-              tx.treatment_plan_id === planId &&
-              tx.installment_no !== undefined,
-          )
+        this.transactionsStore
+          .listByPlan(clinicId, planId)
+          .filter((tx) => tx.installment_no !== undefined)
           .map((tx) => tx.installment_no),
       );
       for (const inst of installments) {
@@ -663,11 +771,9 @@ export class InMemoryTreatmentPlansRepository implements TreatmentPlansRepositor
         updated_at: nowIso,
       }));
 
-      // Atomic commit of frozen plan + pending receivable installments
+      // Atomic commit of pending receivable installments + frozen plan
+      this.transactionsStore.appendAtomic(clinicId, generatedTransactions);
       this.plans[planIndex] = clonePlan(approvedPlan);
-      for (const tx of generatedTransactions) {
-        this.transactions.push(cloneTransaction(tx));
-      }
       this.approvalIdempotencyKeys.set(idempotencyScopeKey, planId);
 
       return this.assembleDetails(approvedPlan);
@@ -733,6 +839,29 @@ export class InMemoryTreatmentPlansRepository implements TreatmentPlansRepositor
           throw new ValidationError(
             "Evolução clínica informada não pertence a este paciente ou clínica.",
           );
+        }
+
+        if (data.odontogram_update_state) {
+          if (!currentItem.tooth_fdi) {
+            throw new ValidationError(
+              "Apenas procedimentos vinculados a um dente FDI podem atualizar o odontograma.",
+            );
+          }
+          const req = getConditionScopeRequirement(data.odontogram_update_state);
+          if (req === "faces" && currentItem.faces.length === 0) {
+            throw new ValidationError(
+              "A condição selecionada no odontograma exige faces informadas no procedimento.",
+            );
+          }
+          const wholeTooth =
+            req === "whole_tooth" ? true : req === "faces" ? false : currentItem.faces.length === 0;
+          await this.applyOdontogramCompletion(actor, currentPlan.patient_id, {
+            tooth_fdi: currentItem.tooth_fdi,
+            whole_tooth: wholeTooth,
+            faces: wholeTooth ? [] : [...currentItem.faces],
+            state: data.odontogram_update_state,
+            notes: `Atualizado após conclusão do item "${currentItem.procedure_name}"`,
+          });
         }
       }
 

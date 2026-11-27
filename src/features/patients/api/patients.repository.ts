@@ -1,11 +1,14 @@
-import type { ID, Patient } from "@/shared/types/domain";
-import { ConflictError, NotFoundError, ValidationError } from "@/shared/api/client";
-import { DEMO_CLINIC, DEMO_USERS } from "@/features/auth";
+import type { ID, Patient, UserRole } from "@/shared/types/domain";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/shared/api/client";
+import { DEMO_CLINIC, DEMO_USERS, hasPermission } from "@/features/auth";
 import { patientInputSchema, type PatientInput } from "@/features/patients/schemas/patient.schema";
 
 export interface RepositoryActor {
   userId: ID;
   clinicId: ID;
+  roles: readonly UserRole[];
+  cro?: string;
+  active: boolean;
 }
 
 export interface PatientsListParams {
@@ -90,7 +93,24 @@ export class InMemoryPatientsRepository implements PatientsRepository {
     this.records = initial.map(clonePatient);
   }
 
+  private assertPermission(
+    actor: RepositoryActor,
+    permission: "patients:read" | "patients:write",
+  ): void {
+    if (
+      !hasPermission(
+        { id: actor.userId, roles: actor.roles, cro: actor.cro, active: actor.active },
+        permission,
+      )
+    ) {
+      throw new ForbiddenError(
+        "Usuário sem permissão ou inativo para operar cadastros de pacientes.",
+      );
+    }
+  }
+
   async list(actor: RepositoryActor, params?: PatientsListParams): Promise<Patient[]> {
+    this.assertPermission(actor, "patients:read");
     const search = params?.search?.trim().toLowerCase() ?? "";
     const digitsSearch = search.replace(/\D/g, "");
     const includeInactive = params?.includeInactive ?? false;
@@ -122,11 +142,13 @@ export class InMemoryPatientsRepository implements PatientsRepository {
   }
 
   async getById(actor: RepositoryActor, id: ID): Promise<Patient | null> {
+    this.assertPermission(actor, "patients:read");
     const found = this.records.find((p) => p.id === id && p.clinic_id === actor.clinicId);
     return found ? clonePatient(found) : null;
   }
 
   async create(actor: RepositoryActor, input: PatientInput): Promise<Patient> {
+    this.assertPermission(actor, "patients:write");
     const parsed = patientInputSchema.safeParse(input);
     if (!parsed.success) {
       throw new ValidationError(parsed.error.issues[0]?.message ?? "Dados do paciente inválidos.");
@@ -164,6 +186,7 @@ export class InMemoryPatientsRepository implements PatientsRepository {
   }
 
   async update(actor: RepositoryActor, id: ID, input: PatientInput): Promise<Patient> {
+    this.assertPermission(actor, "patients:write");
     const index = this.records.findIndex((p) => p.id === id && p.clinic_id === actor.clinicId);
     if (index === -1) {
       throw new NotFoundError("Paciente não encontrado nesta clínica.");

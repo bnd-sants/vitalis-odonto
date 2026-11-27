@@ -150,7 +150,7 @@ export function findScheduleConflict(
   };
 }
 
-/** Migrate legacy Vitalis Vet appointment statuses per `02-refatoracao.md`. */
+/** Migrate legacy appointment statuses per `02-refatoracao.md`. */
 export function migrateLegacyAppointmentStatus(
   legacy: LegacyAppointmentStatus,
   arrivedAtFallback?: ISODateTime,

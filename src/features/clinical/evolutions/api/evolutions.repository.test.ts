@@ -119,5 +119,21 @@ describe("InMemoryEvolutionsRepository (SOAP + adendo)", () => {
         plan: "Plano",
       }),
     ).rejects.toBeInstanceOf(ForbiddenError);
+
+    const original = await repo.createEvolution({ user: DENTIST }, PATIENT.id, {
+      subjective: "Relato",
+      objective: "Exame",
+      assessment: "Diagnóstico",
+      plan: "Plano",
+    });
+    await expect(
+      repo.createAddendum({ user: DENTIST }, PATIENT.id, original.id, {
+        appointment_id: OTHER_PATIENT_APPT.id,
+        subjective: "Complemento",
+        objective: "Exame 2",
+        assessment: "Diagnóstico 2",
+        plan: "Plano 2",
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
   });
 });

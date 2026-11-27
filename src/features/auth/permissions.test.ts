@@ -62,4 +62,33 @@ describe("RBAC permissions", () => {
     expect(hasPermission(recep, "plans:write")).toBe(false);
     expect(hasPermission(dentistGestor, "plans:write")).toBe(true);
   });
+
+  it("aplica RBAC financeiro para recepção, gestor e dentista sem papel financeiro", () => {
+    const dentistOnly = {
+      roles: ["dentista"] as const,
+      cro: "CRO-PA 4120",
+      active: true,
+    };
+    const recep = { roles: ["recepcionista"] as const, active: true };
+    const gestor = { roles: ["gestor"] as const, active: true };
+    const dentistGestor = {
+      roles: ["dentista", "gestor"] as const,
+      cro: "CRO-PA 4120",
+      active: true,
+    };
+
+    expect(hasPermission(dentistOnly, "finance:access")).toBe(false);
+    expect(hasPermission(dentistOnly, "finance:write")).toBe(false);
+    expect(hasPermission(dentistOnly, "finance:cancel")).toBe(false);
+
+    expect(hasPermission(recep, "finance:access")).toBe(true);
+    expect(hasPermission(recep, "finance:write")).toBe(true);
+    expect(hasPermission(recep, "finance:cancel")).toBe(false);
+
+    expect(hasPermission(gestor, "finance:access")).toBe(true);
+    expect(hasPermission(gestor, "finance:write")).toBe(true);
+    expect(hasPermission(gestor, "finance:cancel")).toBe(true);
+
+    expect(hasPermission(dentistGestor, "finance:cancel")).toBe(true);
+  });
 });

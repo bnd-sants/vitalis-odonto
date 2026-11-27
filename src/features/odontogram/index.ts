@@ -29,6 +29,7 @@ export {
   resolveToothVisualSummary,
   validateOdontogramScope,
   type PreliminaryPlanItem,
+  type PlannedOverlayTarget,
   type ReplacementOdontogramDraft,
   type ToothVisualSummary,
 } from "@/features/odontogram/lib/odontogram-rules";
@@ -38,6 +39,7 @@ export {
   odontogramRepository,
   type AddOdontogramRecordInput,
   type AddPreliminaryPlanItemInput,
+  type ConsumePreliminaryPlanItemsInput,
   type OdontogramActor,
   type OdontogramRepository,
 } from "@/features/odontogram/api/odontogram.repository";

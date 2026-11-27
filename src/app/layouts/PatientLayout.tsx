@@ -6,7 +6,7 @@ import { formatCPF } from "@/shared/lib/validation";
 import { cn } from "@/lib/utils";
 import { StatusPill } from "@/shared/components/StatusPill";
 import { hasPermission, useSessionQuery } from "@/features/auth";
-import { CriticalAlertsBar, useCurrentAnamnesisQuery } from "@/features/clinical";
+import { CriticalAlertsBar, usePatientAlertSummaryQuery } from "@/features/clinical";
 import { usePatientQuery } from "@/features/patients";
 import { Button } from "@/components/ui/button";
 
@@ -14,9 +14,7 @@ export function PatientLayout() {
   const { patientId } = useParams<{ patientId: string }>();
   const { data: session } = useSessionQuery();
   const { data: patient, isLoading, isError } = usePatientQuery(patientId);
-  const { data: currentAnamnesis, isLoading: loadingAnamnesis } = useCurrentAnamnesisQuery(
-    patient?.id,
-  );
+  const { data: alertSummary, isLoading: loadingAlerts } = usePatientAlertSummaryQuery(patient?.id);
 
   if (isLoading) {
     return (
@@ -106,11 +104,7 @@ export function PatientLayout() {
           </Button>
         </div>
 
-        <CriticalAlertsBar
-          anamnesis={currentAnamnesis}
-          isLoading={loadingAnamnesis}
-          className="mt-4"
-        />
+        <CriticalAlertsBar alertSummary={alertSummary} isLoading={loadingAlerts} className="mt-4" />
 
         <nav
           className="mt-4 flex flex-wrap gap-1 border-t border-border pt-3"
@@ -135,7 +129,7 @@ export function PatientLayout() {
         </nav>
       </section>
 
-      <Outlet context={{ patient, currentAnamnesis }} />
+      <Outlet context={{ patient, alertSummary }} />
     </div>
   );
 }

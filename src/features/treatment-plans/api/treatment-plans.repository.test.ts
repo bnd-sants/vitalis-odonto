@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { ClinicalEvolution, Patient, ToothFDI, User } from "@/shared/types/domain";
-import { ForbiddenError, ValidationError } from "@/shared/api/client";
+import type {
+  ClinicalEvolution,
+  OdontogramRecord,
+  Patient,
+  ToothFDI,
+  User,
+} from "@/shared/types/domain";
+import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/api/client";
+import { createInMemoryOdontogramRepository } from "@/features/odontogram";
 import { toCents } from "@/shared/lib/money";
 import { createInMemoryTreatmentPlansRepository } from "@/features/treatment-plans/api/treatment-plans.repository";
 
@@ -188,5 +195,116 @@ describe("InMemoryTreatmentPlansRepository (atomicidade, idempotência, evoluç�
     await expect(
       repo.createDraftPlan({ user: RECEPTIONIST }, PATIENT.id, {}),
     ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("valida vínculo odontogram_record_id, consome preliminar e atualiza odontograma ao concluir (P1-01/P1-02/P1-03)", async () => {
+    const odoRepo = createInMemoryOdontogramRepository({
+      initialRecords: [],
+      getPatientById: async (actor, id) =>
+        id === PATIENT.id && actor.user.clinic_id === PATIENT.clinic_id ? PATIENT : null,
+      nowProvider: () => new Date("2026-11-22T15:00:00.000Z"),
+    });
+
+    const added = await odoRepo.addRecord({ user: DENTIST }, PATIENT.id, {
+      tooth_fdi: "26",
+      whole_tooth: false,
+      faces: ["M", "O/I"],
+      state: "cariado",
+    });
+    await odoRepo.addPreliminaryPlanItem({ user: DENTIST }, PATIENT.id, {
+      odontogram_record_id: added.created.id,
+      tooth_fdi: "26",
+      faces: ["M", "O/I"],
+      source_state: "cariado",
+    });
+
+    const repo = createInMemoryTreatmentPlansRepository({
+      initialPlans: [],
+      initialItems: [],
+      initialTransactions: [],
+      getPatientById: async (actor, id) =>
+        id === PATIENT.id && actor.user.clinic_id === PATIENT.clinic_id ? PATIENT : null,
+      listEvolutionsByPatient: async (actor, id) =>
+        id === PATIENT.id && actor.user.clinic_id === PATIENT.clinic_id ? [VALID_EVOLUTION] : [],
+      getOdontogramRecordById: (actor, patId, recId) => odoRepo.getRecordById(actor, patId, recId),
+      consumePreliminaryPlanItems: (actor, patId, recordIds) =>
+        odoRepo.consumePreliminaryPlanItems(actor, patId, { recordIds }),
+      applyOdontogramCompletion: (actor, patId, update) => odoRepo.addRecord(actor, patId, update),
+      nowProvider: () => new Date("2026-11-22T15:00:00.000Z"),
+    });
+
+    // Rejeita odontogram_record_id inexistente ou incompatível
+    await expect(
+      repo.createDraftPlan({ user: DENTIST }, PATIENT.id, {
+        items: [
+          {
+            odontogram_record_id: "odo-inexistente",
+            procedure_code: "REST-RES",
+            procedure_name: "Restauração",
+            tooth_fdi: "26" as ToothFDI,
+            faces: ["M"],
+            quantity: 1,
+            unit_price_cents: toCents(10000),
+          },
+        ],
+      }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+
+    await expect(
+      repo.createDraftPlan({ user: DENTIST }, PATIENT.id, {
+        items: [
+          {
+            odontogram_record_id: added.created.id,
+            procedure_code: "REST-RES",
+            procedure_name: "Restauração",
+            tooth_fdi: "16" as ToothFDI,
+            faces: ["M"],
+            quantity: 1,
+            unit_price_cents: toCents(10000),
+          },
+        ],
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    // Importação válida consome item preliminar e vincula ao plano
+    const draft = await repo.createDraftPlan({ user: DENTIST }, PATIENT.id, {
+      items: [
+        {
+          odontogram_record_id: added.created.id,
+          procedure_code: "REST-RES",
+          procedure_name: "Restauração dente 26",
+          tooth_fdi: "26" as ToothFDI,
+          faces: ["M", "O/I"],
+          quantity: 1,
+          unit_price_cents: toCents(20000),
+        },
+      ],
+    });
+    expect(await odoRepo.listPreliminaryPlanItems({ user: DENTIST }, PATIENT.id)).toHaveLength(0);
+
+    const approved = await repo.approvePlan({ user: DENTIST }, draft.plan.id, {
+      installment_count: 1,
+      first_due_date: "2026-11-25",
+      idempotency_key: "approve-odo-sync",
+    });
+
+    // Concluir com confirmação atualiza dente 26 para restaurado e encerra cariado preservando histórico
+    await repo.updateItemStatus({ user: DENTIST }, approved.plan.id, approved.items[0]!.id, {
+      status: "concluido",
+      clinical_evolution_id: VALID_EVOLUTION.id,
+      odontogram_update_state: "restaurado",
+    });
+
+    const recordsAfter: OdontogramRecord[] = await odoRepo.listRecords(
+      { user: DENTIST },
+      PATIENT.id,
+    );
+    const activeAfter = recordsAfter.filter((r) => r.active);
+    const closedAfter = recordsAfter.filter((r) => !r.active);
+    expect(activeAfter).toHaveLength(1);
+    expect(activeAfter[0]?.state).toBe("restaurado");
+    expect(activeAfter[0]?.faces).toEqual(["M", "O/I"]);
+    expect(closedAfter).toHaveLength(1);
+    expect(closedAfter[0]?.state).toBe("cariado");
   });
 });

@@ -17,6 +17,9 @@ function requireActor(session: ReturnType<typeof useSessionQuery>["data"]): Repo
   return {
     userId: session.user.id,
     clinicId: session.clinic.id,
+    roles: session.user.roles,
+    cro: session.user.cro,
+    active: session.user.active,
   };
 }
 

@@ -3,6 +3,10 @@ import { ForbiddenError, NotFoundError, ValidationError } from "@/shared/api/cli
 import { DEMO_CLINIC, DEMO_USERS, hasPermission } from "@/features/auth";
 import { patientsRepository } from "@/features/patients";
 import {
+  deriveClinicalAlerts,
+  type ClinicalAlertSummary,
+} from "@/features/clinical/anamnesis/lib/alerts";
+import {
   anamnesisInputSchema,
   type AnamnesisCreateInput,
 } from "@/features/clinical/anamnesis/schemas/anamnesis.schema";
@@ -13,6 +17,7 @@ export interface AnamnesisActor {
 
 export interface AnamnesisRepository {
   getCurrent(actor: AnamnesisActor, patientId: ID): Promise<Anamnesis | null>;
+  getAlertSummary(actor: AnamnesisActor, patientId: ID): Promise<ClinicalAlertSummary>;
   listVersions(actor: AnamnesisActor, patientId: ID): Promise<Anamnesis[]>;
   createVersion(
     actor: AnamnesisActor,
@@ -36,7 +41,7 @@ const FICTITIOUS_DEMO_ANAMNESES: Anamnesis[] = [
     diabetes: "nao",
     uses_anticoagulants: "desconhecido",
     pregnancy: "nao",
-    medical_history: "Histórico inicial preenchido na triagem.",
+    medical_history: "Histórico inicial preenchido na avaliação.",
     created_at: "2026-02-01T14:00:00.000Z",
   },
   {
@@ -112,7 +117,13 @@ export class InMemoryAnamnesisRepository implements AnamnesisRepository {
       options.getPatientById ??
       ((actor, patientId) =>
         patientsRepository.getById(
-          { userId: actor.user.id, clinicId: actor.user.clinic_id },
+          {
+            userId: actor.user.id,
+            clinicId: actor.user.clinic_id,
+            roles: actor.user.roles,
+            cro: actor.user.cro,
+            active: actor.user.active,
+          },
           patientId,
         ));
     this.nowProvider = options.nowProvider ?? (() => new Date());
@@ -139,6 +150,23 @@ export class InMemoryAnamnesisRepository implements AnamnesisRepository {
   }
 
   async getCurrent(actor: AnamnesisActor, patientId: ID): Promise<Anamnesis | null> {
+    if (!hasPermission(actor.user, "clinical:access")) {
+      throw new ForbiddenError(
+        "Apenas dentistas ativos com CRO acessam a anamnese clínica completa.",
+      );
+    }
+    const patient = await this.getPatientById(actor, patientId);
+    if (!patient || patient.clinic_id !== actor.user.clinic_id) {
+      throw new NotFoundError("Paciente não encontrado nesta clínica.");
+    }
+
+    const current = this.records.find(
+      (r) => r.clinic_id === actor.user.clinic_id && r.patient_id === patientId && r.is_current,
+    );
+    return current ? cloneAnamnesis(current) : null;
+  }
+
+  async getAlertSummary(actor: AnamnesisActor, patientId: ID): Promise<ClinicalAlertSummary> {
     if (!hasPermission(actor.user, "clinical:alerts_read")) {
       throw new ForbiddenError("Usuário sem permissão para ler alertas clínicos.");
     }
@@ -150,7 +178,8 @@ export class InMemoryAnamnesisRepository implements AnamnesisRepository {
     const current = this.records.find(
       (r) => r.clinic_id === actor.user.clinic_id && r.patient_id === patientId && r.is_current,
     );
-    return current ? cloneAnamnesis(current) : null;
+    // Data minimization (P1-07): operational readers receive only alert summary DTO, never full Anamnesis.
+    return deriveClinicalAlerts(current ?? null);
   }
 
   async listVersions(actor: AnamnesisActor, patientId: ID): Promise<Anamnesis[]> {

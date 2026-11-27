@@ -46,6 +46,15 @@ export const approvePlanInputSchema = z.object({
   idempotency_key: z.string().trim().min(4, "Chave idempotente obrigatória."),
 });
 
+export const toothConditionUpdateSchema = z.enum([
+  "higido",
+  "cariado",
+  "restaurado",
+  "ausente",
+  "canal_endodontia",
+  "implante",
+]);
+
 export const updateItemStatusInputSchema = z.object({
   status: z.enum(["planejado", "em_execucao", "concluido", "cancelado"]),
   clinical_evolution_id: z
@@ -53,6 +62,7 @@ export const updateItemStatusInputSchema = z.object({
     .trim()
     .optional()
     .transform((v) => (v && v.length > 0 ? v : undefined)),
+  odontogram_update_state: toothConditionUpdateSchema.optional(),
 });
 
 export type DraftItemInput = z.input<typeof draftItemInputSchema>;

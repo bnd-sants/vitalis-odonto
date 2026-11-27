@@ -21,11 +21,25 @@ function requireAnamnesisActor(
 export function useCurrentAnamnesisQuery(patientId?: ID) {
   const { data: session } = useSessionQuery();
   const clinicId = session?.clinic.id ?? "";
+  const canClinical = hasPermission(session?.user, "clinical:access");
 
   return useQuery({
     queryKey: queryKeys.clinical.anamnesisCurrent(clinicId, patientId ?? ""),
     queryFn: () => anamnesisRepository.getCurrent(requireAnamnesisActor(session), patientId ?? ""),
-    enabled: Boolean(session && patientId),
+    enabled: Boolean(session && patientId && canClinical),
+  });
+}
+
+export function usePatientAlertSummaryQuery(patientId?: ID) {
+  const { data: session } = useSessionQuery();
+  const clinicId = session?.clinic.id ?? "";
+  const canReadAlerts = hasPermission(session?.user, "clinical:alerts_read");
+
+  return useQuery({
+    queryKey: queryKeys.clinical.anamnesisAlertSummary(clinicId, patientId ?? ""),
+    queryFn: () =>
+      anamnesisRepository.getAlertSummary(requireAnamnesisActor(session), patientId ?? ""),
+    enabled: Boolean(session && patientId && canReadAlerts),
   });
 }
 
