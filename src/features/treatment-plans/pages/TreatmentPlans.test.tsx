@@ -110,12 +110,14 @@ const mocks = vi.hoisted(() => ({
   listPreliminaryPlanItems: vi.fn<OdontogramRepository["listPreliminaryPlanItems"]>(),
   addPreliminaryPlanItem: vi.fn<OdontogramRepository["addPreliminaryPlanItem"]>(),
   consumePreliminaryPlanItems: vi.fn<OdontogramRepository["consumePreliminaryPlanItems"]>(),
+  listClinicPlans: vi.fn<TreatmentPlansRepository["listClinicPlans"]>(),
   listPlansByPatient: vi.fn<TreatmentPlansRepository["listPlansByPatient"]>(),
   getPlanById: vi.fn<TreatmentPlansRepository["getPlanById"]>(),
   listPendingItemsForPatient: vi.fn<TreatmentPlansRepository["listPendingItemsForPatient"]>(),
   createDraftPlan: vi.fn<TreatmentPlansRepository["createDraftPlan"]>(),
   updateDraftPlan: vi.fn<TreatmentPlansRepository["updateDraftPlan"]>(),
   createRevisionDraft: vi.fn<TreatmentPlansRepository["createRevisionDraft"]>(),
+  createAlternativeOption: vi.fn<TreatmentPlansRepository["createAlternativeOption"]>(),
   approvePlan: vi.fn<TreatmentPlansRepository["approvePlan"]>(),
   updateItemStatus: vi.fn<TreatmentPlansRepository["updateItemStatus"]>(),
 }));
@@ -195,12 +197,14 @@ vi.mock("@/features/treatment-plans/api/treatment-plans.repository", async (impo
   return {
     ...actual,
     treatmentPlansRepository: {
+      listClinicPlans: mocks.listClinicPlans,
       listPlansByPatient: mocks.listPlansByPatient,
       getPlanById: mocks.getPlanById,
       listPendingItemsForPatient: mocks.listPendingItemsForPatient,
       createDraftPlan: mocks.createDraftPlan,
       updateDraftPlan: mocks.updateDraftPlan,
       createRevisionDraft: mocks.createRevisionDraft,
+      createAlternativeOption: mocks.createAlternativeOption,
       approvePlan: mocks.approvePlan,
       updateItemStatus: mocks.updateItemStatus,
     },
@@ -247,7 +251,7 @@ function renderApp(initialEntries: string[]) {
   };
 }
 
-describe("TreatmentPlans — fluxo odontograma → orçamento → parcelas → impressão A4", () => {
+describe("TreatmentPlans — odontograma → orçamento → comparativo A/B → aprovação parcial → impressão A4", () => {
   beforeEach(() => {
     const odoRepo = createInMemoryOdontogramRepository({
       initialRecords: INITIAL_ODO_RECORDS,
@@ -295,6 +299,7 @@ describe("TreatmentPlans — fluxo odontograma → orçamento → parcelas → i
       odoRepo.consumePreliminaryPlanItems(actor, id, input),
     );
 
+    mocks.listClinicPlans.mockImplementation((actor) => planRepo.listClinicPlans(actor));
     mocks.listPlansByPatient.mockImplementation((actor, id) =>
       planRepo.listPlansByPatient(actor, id),
     );
@@ -311,6 +316,9 @@ describe("TreatmentPlans — fluxo odontograma → orçamento → parcelas → i
     mocks.createRevisionDraft.mockImplementation((actor, id) =>
       planRepo.createRevisionDraft(actor, id),
     );
+    mocks.createAlternativeOption.mockImplementation((actor, id, title) =>
+      planRepo.createAlternativeOption(actor, id, title),
+    );
     mocks.approvePlan.mockImplementation((actor, id, input) =>
       planRepo.approvePlan(actor, id, input),
     );
@@ -323,7 +331,7 @@ describe("TreatmentPlans — fluxo odontograma → orçamento → parcelas → i
     vi.restoreAllMocks();
   });
 
-  it("integra odontograma → plano → prévia com resto em centavos → aprovação e fila da recepção", async () => {
+  it("integra odontograma → plano → desconto auditável → prévia com resto em centavos → aprovação e fila da recepção", async () => {
     const user = userEvent.setup();
     const { queryClient } = renderApp([`/pacientes/${PATIENT.id}/odontograma`]);
 
@@ -341,10 +349,13 @@ describe("TreatmentPlans — fluxo odontograma → orçamento → parcelas → i
     });
     await user.click(importDraftBtn);
 
-    // 3. No builder, ajustar desconto para deixar total = R$ 100,01 (10001 cents) e parcelar em 3x
+    // 3. No builder, ajustar desconto para deixar total = R$ 100,01 (10001 cents — 54,54% > 10% exige justificativa) e parcelar em 3x
     const discountInput = await screen.findByLabelText("Desconto (R$)");
     await user.clear(discountInput);
     await user.type(discountInput, "119,99");
+
+    const discountReasonInput = await screen.findByLabelText(/Justificativa do desconto/i);
+    await user.type(discountReasonInput, "Desconto especial aprovado pela coordenação");
 
     await user.click(screen.getByRole("combobox", { name: "Parcelas" }));
     await user.click(await screen.findByRole("option", { name: "3x" }));
@@ -354,8 +365,10 @@ describe("TreatmentPlans — fluxo odontograma → orçamento → parcelas → i
     expect(screen.getByText(/R\$\s*33,33/)).toBeInTheDocument();
     expect(screen.getByText(/Soma:\s*R\$\s*100,01/)).toBeInTheDocument();
 
-    // 4. Aprovar orçamento e gerar parcelas atomicamente
+    // 4. Abrir modal de aprovação e confirmar geração atômica das parcelas
     await user.click(screen.getByRole("button", { name: "Aprovar orçamento e gerar parcelas" }));
+    const confirmApprovalBtn = await screen.findByRole("button", { name: "Confirmar aprovação" });
+    await user.click(confirmApprovalBtn);
 
     await waitFor(() => {
       expect(screen.getByText("Aprovado")).toBeInTheDocument();
@@ -376,6 +389,71 @@ describe("TreatmentPlans — fluxo odontograma → orçamento → parcelas → i
     await waitFor(() => {
       expect(screen.queryByRole("button", { name: "Novo orçamento" })).not.toBeInTheDocument();
     });
+  });
+
+  it("permite multiplicar procedimento por dentes FDI, criar opção comparativa A/B e executar aprovação parcial com novo rascunho", async () => {
+    const user = userEvent.setup();
+    const created = await mocks.createDraftPlan({ user: DENTIST }, PATIENT.id, {
+      title: "Opção A — Estética",
+      items: [],
+    });
+
+    renderApp([`/pacientes/${PATIENT.id}/planos/${created.plan.id}`]);
+
+    // 1. Multiplicar procedimento por dentes selecionados (11 e 21)
+    const multiplyBtn = await screen.findByRole("button", {
+      name: "Multiplicar por dentes selecionados",
+    });
+    await user.click(multiplyBtn);
+
+    const multiplyDialog = await screen.findByRole("dialog");
+    await user.click(within(multiplyDialog).getByRole("button", { name: "Selecionar dente 11" }));
+    await user.click(within(multiplyDialog).getByRole("button", { name: "Selecionar dente 21" }));
+    expect(within(multiplyDialog).getByText(/R\$\s*440,00/)).toBeInTheDocument();
+    await user.click(within(multiplyDialog).getByRole("button", { name: "Aplicar ao orçamento" }));
+
+    // 2 linhas adicionadas (Dente 11 e Dente 21)
+    expect(await screen.findByText("Dente 11 (inteiro)")).toBeInTheDocument();
+    expect(screen.getByText("Dente 21 (inteiro)")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Salvar rascunho" }));
+    await waitFor(() => {
+      expect(mocks.updateDraftPlan).toHaveBeenCalled();
+    });
+
+    // 2. Criar opção comparativa B e conferir comparação lado a lado na listagem
+    await user.click(screen.getByRole("button", { name: "Criar opção comparativa" }));
+    await screen.findByText(/Orçamento — Opção B/i);
+
+    await user.click(screen.getByRole("link", { name: "Todos os planos" }));
+    expect(await screen.findByText(/Orçamento comparativo \(2 opções\)/i)).toBeInTheDocument();
+    expect(screen.getByText("Opção A — Estética")).toBeInTheDocument();
+    expect(screen.getByText("Opção B")).toBeInTheDocument();
+
+    // 3. Abrir Opção A e aprovar parcialmente apenas 1 dos 2 dentes, criando rascunho restante
+    const openLinks = screen.getAllByRole("link", { name: "Abrir orçamento" });
+    await user.click(openLinks[0]!);
+
+    await screen.findByText("Orçamento — Opção A — Estética");
+    await user.click(screen.getByRole("button", { name: "Aprovar orçamento e gerar parcelas" }));
+
+    const approvalDialog = await screen.findByRole("dialog");
+    const itemCheckboxes = within(approvalDialog).getAllByRole("checkbox");
+    // Desmarcar o 2º procedimento (Dente 21)
+    await user.click(itemCheckboxes[1]!);
+
+    // Prévia recalculada em tempo real: apenas 1 item de R$ 220,00
+    expect(
+      within(approvalDialog).getByText(/Criar novo rascunho com itens não aprovados \(1 item/i),
+    ).toBeInTheDocument();
+    expect(within(approvalDialog).getAllByText(/R\$\s*220,00/).length).toBeGreaterThanOrEqual(2);
+
+    await user.click(within(approvalDialog).getByRole("button", { name: "Confirmar aprovação" }));
+
+    expect(
+      await screen.findByRole("link", { name: "Abrir rascunho pendente" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Itens pendentes de aprovação")).toBeInTheDocument();
   });
 
   it("exibe BudgetPrintView A4 sem navegação do app e aciona window.print()", async () => {

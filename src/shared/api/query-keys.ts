@@ -64,20 +64,42 @@ export const queryKeys = {
   },
   treatmentPlans: {
     all: ["treatment-plans"] as const,
+    byClinic: (clinicId: ID) => ["treatment-plans", clinicId, "clinic"] as const,
     byPatient: (clinicId: ID, patientId: ID) =>
       ["treatment-plans", clinicId, "patient", patientId] as const,
     detail: (clinicId: ID, planId: ID) => ["treatment-plans", clinicId, "detail", planId] as const,
     pendingItems: (clinicId: ID, patientId: ID) =>
       ["treatment-plans", clinicId, "pending-items", patientId] as const,
   },
+  documents: {
+    all: ["documents"] as const,
+    byPatient: (clinicId: ID, patientId: ID) =>
+      ["documents", clinicId, "patient", patientId] as const,
+    detail: (clinicId: ID, docId: ID) => ["documents", clinicId, "detail", docId] as const,
+  },
   finance: {
     all: ["finance"] as const,
     transactions: (clinicId: ID, filters?: FinanceTransactionFilters) =>
       ["finance", clinicId, "transactions", filters ?? {}] as const,
+    closings: (clinicId: ID) => ["finance", clinicId, "closings"] as const,
+    commissions: (clinicId: ID, filters?: { fromDate?: LocalDate; toDate?: LocalDate }) =>
+      ["finance", clinicId, "commissions", filters ?? {}] as const,
+  },
+  prosthesis: {
+    all: ["prosthesis"] as const,
+    orders: (clinicId: ID) => ["prosthesis", clinicId, "orders"] as const,
+  },
+  opportunities: {
+    all: ["opportunities"] as const,
+    list: (clinicId: ID, staleDays?: number) =>
+      ["opportunities", clinicId, "list", staleDays ?? 3] as const,
   },
   settings: {
     all: ["settings"] as const,
     users: (clinicId: ID) => ["settings", clinicId, "users"] as const,
     chairs: (clinicId: ID) => ["settings", clinicId, "chairs"] as const,
+    catalog: (clinicId: ID, includeInactive?: boolean) =>
+      ["settings", clinicId, "catalog", Boolean(includeInactive)] as const,
+    financePolicy: (clinicId: ID) => ["settings", clinicId, "finance-policy"] as const,
   },
 };

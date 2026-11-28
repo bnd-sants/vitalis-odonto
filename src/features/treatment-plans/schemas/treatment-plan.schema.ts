@@ -21,11 +21,30 @@ export const draftItemInputSchema = z.object({
     .int("Quantidade deve ser inteira.")
     .positive("Quantidade deve ser maior que zero."),
   unit_price_cents: centsSchema,
+  unit_cost_cents: centsSchema.optional(),
+  triggers_prosthesis_lab: z.boolean().optional(),
 });
 
 export const draftPlanUpdateSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .max(120, "Título da opção deve ter no máximo 120 caracteres.")
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+  comparison_group_id: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
   items: z.array(draftItemInputSchema),
   discount_cents: centsSchema,
+  discount_reason: z
+    .string()
+    .trim()
+    .max(300, "Justificativa do desconto deve ter no máximo 300 caracteres.")
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
   valid_until: z
     .string()
     .trim()
@@ -43,6 +62,18 @@ export const approvePlanInputSchema = z.object({
   first_due_date: localDateSchema,
   due_dates: z.array(localDateSchema).optional(),
   down_payment_cents: centsSchema.optional(),
+  approved_item_ids: z
+    .array(z.string().trim().min(1))
+    .min(1, "Selecione ao menos um procedimento para aprovar.")
+    .optional(),
+  create_remaining_draft: z.boolean().optional(),
+  discount_cents: centsSchema.optional(),
+  discount_reason: z
+    .string()
+    .trim()
+    .max(300, "Justificativa do desconto deve ter no máximo 300 caracteres.")
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
   idempotency_key: z.string().trim().min(4, "Chave idempotente obrigatória."),
 });
 

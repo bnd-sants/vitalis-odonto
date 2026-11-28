@@ -4,11 +4,13 @@ import {
   CalendarDays,
   ChevronDown,
   CircleDollarSign,
+  FlaskConical,
   LogOut,
   Menu,
   Plus,
   Search,
   Settings,
+  Target,
   Users,
 } from "lucide-react";
 import logoAsset from "@/assets/vitalis-logo.png.asset.json";
@@ -70,6 +72,21 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+const TOOL_NAV_ITEMS: NavItem[] = [
+  {
+    to: "/protese",
+    label: "Prótese / Lab",
+    Icon: FlaskConical,
+    permission: "prosthesis:access",
+  },
+  {
+    to: "/oportunidades",
+    label: "Oportunidades",
+    Icon: Target,
+    permission: "opportunities:access",
+  },
+];
+
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/);
   if (parts.length === 0) return "VO";
@@ -86,7 +103,20 @@ export function AppLayout() {
   const [commandOpen, setCommandOpen] = useState(false);
 
   const user = session?.user;
-  const visibleItems = NAV_ITEMS.filter((item) => hasPermission(user, item.permission));
+  const baseVisibleItems = NAV_ITEMS.filter((item) => hasPermission(user, item.permission));
+  const visibleItems: NavItem[] =
+    !hasPermission(user, "finance:access") && hasPermission(user, "finance:commissions_own")
+      ? [
+          ...baseVisibleItems,
+          {
+            to: "/financeiro",
+            label: "Minhas Comissões",
+            Icon: CircleDollarSign,
+            permission: "finance:commissions_own",
+          },
+        ]
+      : baseVisibleItems;
+  const visibleToolItems = TOOL_NAV_ITEMS.filter((item) => hasPermission(user, item.permission));
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -159,6 +189,37 @@ export function AppLayout() {
             </li>
           ))}
         </ul>
+
+        {visibleToolItems.length > 0 && (
+          <div className="mt-5 border-t border-border/60 pt-4">
+            <span className="mb-1.5 block px-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Ferramentas
+            </span>
+            <ul className="flex flex-col gap-1">
+              {visibleToolItems.map((item) => (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    onClick={onNavigate}
+                    className={({ isActive }) =>
+                      cn(
+                        "flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                        isActive
+                          ? "bg-primary-50 text-primary-800"
+                          : "text-muted-foreground hover:bg-muted hover:text-text-strong",
+                      )
+                    }
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <item.Icon className="h-4 w-4" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </span>
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </nav>
 
       <div className="border-t border-border p-3">

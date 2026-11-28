@@ -4,12 +4,16 @@ import { toCents } from "@/shared/lib/money";
 import {
   addMonthsToLocalDate,
   buildInstallments,
+  calculateDiscountBps,
   calculateTotals,
   derivePlanStatusAfterItemChange,
+  exceedsDiscountAuditThreshold,
+  formatBpsToPercent,
+  groupPlansForComparison,
   selectNextSchedulableItems,
 } from "@/features/treatment-plans/lib/budget-rules";
 
-describe("budget-rules (totais, parcelas em centavos e transições)", () => {
+describe("budget-rules (totais, parcelas em centavos, auditoria de desconto e transições)", () => {
   it("calcula subtotal, desconto e total líquido em centavos ignorando itens cancelados", () => {
     const totals = calculateTotals(
       [
@@ -37,6 +41,82 @@ describe("budget-rules (totais, parcelas em centavos e transições)", () => {
         toCents(0),
       ),
     ).toThrow(RangeError);
+  });
+
+  it("avalia teto auditável de desconto em aritmética inteira pura sem float", () => {
+    // Exatamente 10,00% (1000 bps) não excede
+    expect(exceedsDiscountAuditThreshold(toCents(10000), toCents(1000), 1000)).toBe(false);
+    // 1 centavo acima de 10% excede
+    expect(exceedsDiscountAuditThreshold(toCents(10000), toCents(1001), 1000)).toBe(true);
+    // Valores ímpares (30 de 300 = 10% exato; 31 de 300 > 10%)
+    expect(exceedsDiscountAuditThreshold(toCents(300), toCents(30), 1000)).toBe(false);
+    expect(exceedsDiscountAuditThreshold(toCents(300), toCents(31), 1000)).toBe(true);
+    // Teto 0 bps exige justificativa para qualquer desconto > 0
+    expect(exceedsDiscountAuditThreshold(toCents(5000), toCents(1), 0)).toBe(true);
+    expect(exceedsDiscountAuditThreshold(toCents(5000), toCents(0), 0)).toBe(false);
+    // Teto customizado 5% (500 bps)
+    expect(exceedsDiscountAuditThreshold(toCents(20000), toCents(1000), 500)).toBe(false);
+    expect(exceedsDiscountAuditThreshold(toCents(20000), toCents(1001), 500)).toBe(true);
+
+    expect(calculateDiscountBps(toCents(10000), toCents(1001))).toBe(1001);
+    expect(calculateDiscountBps(toCents(15001), toCents(5000))).toBe(3333);
+    expect(formatBpsToPercent(1000)).toBe("10,00%");
+    expect(formatBpsToPercent(1250)).toBe("12,50%");
+    expect(formatBpsToPercent(3333)).toBe("33,33%");
+  });
+
+  it("agrupa planos com mesmo comparison_group_id quando há 2+ opções", () => {
+    const basePlan: TreatmentPlan = {
+      id: "p1",
+      clinic_id: "c1",
+      patient_id: "pat1",
+      dentist_id: "d1",
+      created_by: "d1",
+      status: "rascunho",
+      subtotal_cents: toCents(10000),
+      discount_cents: toCents(0),
+      total_cents: toCents(10000),
+      created_at: "2026-11-20T10:00:00Z",
+      updated_at: "2026-11-20T10:00:00Z",
+    };
+
+    const grouped = groupPlansForComparison([
+      { plan: { ...basePlan, id: "p-solo", created_at: "2026-11-22T10:00:00Z" } },
+      {
+        plan: {
+          ...basePlan,
+          id: "p-b",
+          title: "Opção B",
+          comparison_group_id: "grp-1",
+          created_at: "2026-11-21T12:00:00Z",
+        },
+      },
+      {
+        plan: {
+          ...basePlan,
+          id: "p-a",
+          title: "Opção A",
+          comparison_group_id: "grp-1",
+          created_at: "2026-11-21T10:00:00Z",
+        },
+      },
+      {
+        plan: {
+          ...basePlan,
+          id: "p-orphan-group",
+          comparison_group_id: "grp-single",
+          created_at: "2026-11-19T10:00:00Z",
+        },
+      },
+    ]);
+
+    expect(grouped).toHaveLength(3);
+    expect(grouped[0]).toMatchObject({ kind: "single" });
+    expect(grouped[1]).toMatchObject({ kind: "comparison", groupId: "grp-1" });
+    if (grouped[1]?.kind === "comparison") {
+      expect(grouped[1].plans.map((p) => p.plan.id)).toEqual(["p-a", "p-b"]);
+    }
+    expect(grouped[2]).toMatchObject({ kind: "single" });
   });
 
   it("gera n=1 e múltiplas parcelas absorvendo resto nas primeiras parcelas", () => {

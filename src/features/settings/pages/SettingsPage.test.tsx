@@ -5,6 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Chair, Clinic, User } from "@/shared/types/domain";
+import { createDemoCatalogStore } from "@/shared/api/demo-catalog-store";
+import { createDemoClinicConfigStore } from "@/shared/api/demo-clinic-config-store";
 import { createDemoDirectoryStore } from "@/shared/api/demo-directory-store";
 import type { AuthSession } from "@/features/auth/api/auth.repository";
 import {
@@ -109,6 +111,25 @@ vi.mock("@/features/settings/api/settings.repository", async (importOriginal) =>
         chairId: string,
         input: Parameters<SettingsRepository["updateChair"]>[2],
       ) => mocks.repo!.updateChair(actor, chairId, input),
+      listCatalogProcedures: (
+        actor: Parameters<SettingsRepository["listCatalogProcedures"]>[0],
+        options?: Parameters<SettingsRepository["listCatalogProcedures"]>[1],
+      ) => mocks.repo!.listCatalogProcedures(actor, options),
+      createCatalogProcedure: (
+        actor: Parameters<SettingsRepository["createCatalogProcedure"]>[0],
+        input: Parameters<SettingsRepository["createCatalogProcedure"]>[1],
+      ) => mocks.repo!.createCatalogProcedure(actor, input),
+      updateCatalogProcedure: (
+        actor: Parameters<SettingsRepository["updateCatalogProcedure"]>[0],
+        procedureId: string,
+        input: Parameters<SettingsRepository["updateCatalogProcedure"]>[2],
+      ) => mocks.repo!.updateCatalogProcedure(actor, procedureId, input),
+      getFinancePolicy: (actor: Parameters<SettingsRepository["getFinancePolicy"]>[0]) =>
+        mocks.repo!.getFinancePolicy(actor),
+      updateFinancePolicy: (
+        actor: Parameters<SettingsRepository["updateFinancePolicy"]>[0],
+        input: Parameters<SettingsRepository["updateFinancePolicy"]>[1],
+      ) => mocks.repo!.updateFinancePolicy(actor, input),
     } satisfies SettingsRepository,
   };
 });
@@ -135,8 +156,12 @@ function renderSettingsPage() {
 describe("SettingsPage (P1-08)", () => {
   beforeEach(() => {
     const store = createDemoDirectoryStore([GESTOR_USER, RECEPTIONIST_USER], INITIAL_CHAIRS);
+    const catalogStore = createDemoCatalogStore();
+    const clinicConfigStore = createDemoClinicConfigStore();
     mocks.repo = createInMemorySettingsRepository({
       directoryStore: store,
+      catalogStore,
+      clinicConfigStore,
       nowProvider: () => new Date(FIXED_NOW_ISO),
     });
     mocks.getSession.mockResolvedValue({
@@ -252,5 +277,73 @@ describe("SettingsPage (P1-08)", () => {
       expect(screen.getByRole("button", { name: "Reativar Consultório 1" })).toBeInTheDocument();
     });
     expect(screen.getByText("Higienização: 15 min")).toBeInTheDocument();
+  });
+
+  it("permite configurar comissão de dentista, editar catálogo de procedimentos e salvar política financeira", async () => {
+    const user = userEvent.setup();
+    renderSettingsPage();
+
+    expect(await screen.findByText("Rafael Gestor")).toBeInTheDocument();
+
+    // Criar dentista com comissão de 40%
+    await user.click(screen.getByRole("button", { name: /Novo membro/i }));
+    const userDialog = await screen.findByRole("dialog");
+    await user.type(within(userDialog).getByLabelText(/Nome completo/i), "Dr. Henrique Alves");
+    await user.type(within(userDialog).getByLabelText(/E-mail/i), "henrique@vitalis.test");
+    await user.click(within(userDialog).getByLabelText("Recepcionista"));
+    await user.click(within(userDialog).getByLabelText("Dentista"));
+    await user.type(within(userDialog).getByLabelText(/^CRO$/i), "CRO-PA 7701");
+    const commissionInput = within(userDialog).getByLabelText(/Comissão padrão \(%\)/i);
+    await user.clear(commissionInput);
+    await user.type(commissionInput, "40");
+    await user.click(within(userDialog).getByRole("button", { name: /Salvar usuário/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(await screen.findByText(/Comissão: 40%/i)).toBeInTheDocument();
+
+    // Aba Catálogo de Procedimentos: criar e desativar sem hard delete
+    await user.click(screen.getByRole("tab", { name: /Catálogo de Procedimentos/i }));
+    expect(await screen.findByText("REST-RES")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Novo procedimento/i }));
+    const procDialog = await screen.findByRole("dialog");
+    await user.type(within(procDialog).getByLabelText(/^Código$/i), "ORTO-MNT");
+    await user.type(
+      within(procDialog).getByLabelText(/Nome do procedimento/i),
+      "Manutenção de aparelho",
+    );
+    await user.type(within(procDialog).getByLabelText(/Preço padrão \(R\$\)/i), "190,00");
+    const costInput = within(procDialog).getByLabelText(/Custo op\.\s*\/lab \(R\$\)/i);
+    await user.clear(costInput);
+    await user.type(costInput, "25,00");
+    await user.click(within(procDialog).getByRole("button", { name: /Salvar procedimento/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(await screen.findByText("ORTO-MNT")).toBeInTheDocument();
+    expect(screen.getByText("Manutenção de aparelho")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Desativar Manutenção de aparelho" }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Reativar Manutenção de aparelho" }),
+      ).toBeInTheDocument();
+    });
+
+    // Aba Política Financeira & Taxas
+    await user.click(screen.getByRole("tab", { name: /Política Financeira & Taxas/i }));
+    const discountInput = await screen.findByLabelText(/Teto de desconto/i);
+    await user.clear(discountInput);
+    await user.type(discountInput, "15");
+
+    const cardMdrInput = screen.getByLabelText(/Taxa MDR Cartão/i);
+    await user.clear(cardMdrInput);
+    await user.type(cardMdrInput, "4,2");
+
+    await user.click(screen.getByRole("button", { name: /Salvar política financeira/i }));
+    expect(await screen.findByRole("status")).toHaveTextContent(/15%.*4,2%/i);
   });
 });

@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, Ban, CheckCircle2, Clock, Search, Wallet } from "lucide-react";
+import { AlertTriangle, Ban, CheckCircle2, Clock, Download, Search, Wallet } from "lucide-react";
 import type { ID, LocalDate, Patient, Transaction } from "@/shared/types/domain";
 import { formatLocalDateBR } from "@/shared/lib/date";
 import { formatCentsToBRL } from "@/shared/lib/money";
 import {
+  buildReceivablesCsv,
   classifyReceivableDueState,
+  downloadCsvFile,
   selectReceivables,
   summarizeReceivables,
   type ReceivableDueState,
@@ -174,21 +176,36 @@ export function ReceivablesTable({
           )}
         </div>
 
-        {hasFilters && (
+        <div className="flex items-center gap-2">
+          {hasFilters && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setSearch("");
+                setDueStateFilter("all");
+                setFromDate("");
+                setToDate("");
+              }}
+            >
+              Limpar filtros
+            </Button>
+          )}
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
+            disabled={filtered.length === 0}
             onClick={() => {
-              setSearch("");
-              setDueStateFilter("all");
-              setFromDate("");
-              setToDate("");
+              const csv = buildReceivablesCsv(filtered, patientNamesById, today);
+              downloadCsvFile(`contas-a-receber-${today}.csv`, csv);
             }}
           >
-            Limpar filtros
+            <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            Exportar CSV
           </Button>
-        )}
+        </div>
       </div>
 
       {filtered.length === 0 ? (

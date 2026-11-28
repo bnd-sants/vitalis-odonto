@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ID } from "@/shared/types/domain";
 import { UnauthorizedError } from "@/shared/api/client";
+import { sharedDemoClinicConfigStore } from "@/shared/api/demo-clinic-config-store";
 import { queryKeys } from "@/shared/api/query-keys";
 import { useSessionQuery } from "@/features/auth";
+import { listClinicProcedures } from "@/features/treatment-plans/lib/procedure-catalog";
 import {
   treatmentPlansRepository,
   type CreateDraftPlanInput,
@@ -19,6 +21,17 @@ function requirePlanActor(session: ReturnType<typeof useSessionQuery>["data"]): 
     throw new UnauthorizedError();
   }
   return { user: session.user };
+}
+
+export function useClinicTreatmentPlansQuery() {
+  const { data: session } = useSessionQuery();
+  const clinicId = session?.clinic.id ?? "";
+
+  return useQuery({
+    queryKey: queryKeys.treatmentPlans.byClinic(clinicId),
+    queryFn: () => treatmentPlansRepository.listClinicPlans(requirePlanActor(session)),
+    enabled: Boolean(session),
+  });
 }
 
 export function usePatientTreatmentPlansQuery(patientId?: ID) {
@@ -59,6 +72,28 @@ export function usePendingTreatmentItemsQuery(patientId?: ID) {
   });
 }
 
+export function useClinicProcedureCatalogQuery(includeInactive = false) {
+  const { data: session } = useSessionQuery();
+  const clinicId = session?.clinic.id ?? "";
+
+  return useQuery({
+    queryKey: queryKeys.settings.catalog(clinicId, includeInactive),
+    queryFn: () => listClinicProcedures(clinicId, includeInactive),
+    enabled: Boolean(clinicId),
+  });
+}
+
+export function useClinicFinancePolicyQuery() {
+  const { data: session } = useSessionQuery();
+  const clinicId = session?.clinic.id ?? "";
+
+  return useQuery({
+    queryKey: queryKeys.settings.financePolicy(clinicId),
+    queryFn: () => sharedDemoClinicConfigStore.getFinancePolicy(clinicId),
+    enabled: Boolean(clinicId),
+  });
+}
+
 export function useCreateDraftPlanMutation(patientId: ID) {
   const queryClient = useQueryClient();
   const { data: session } = useSessionQuery();
@@ -70,6 +105,7 @@ export function useCreateDraftPlanMutation(patientId: ID) {
       queryClient.invalidateQueries({ queryKey: queryKeys.treatmentPlans.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.finance.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.odontogram.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.opportunities.all });
     },
   });
 }
@@ -85,6 +121,7 @@ export function useUpdateDraftPlanMutation(planId: ID) {
       queryClient.invalidateQueries({ queryKey: queryKeys.treatmentPlans.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.finance.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.odontogram.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.opportunities.all });
     },
   });
 }
@@ -99,6 +136,25 @@ export function useCreateRevisionDraftMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.treatmentPlans.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.finance.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.opportunities.all });
+    },
+  });
+}
+
+export function useCreateAlternativeOptionMutation() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSessionQuery();
+
+  return useMutation({
+    mutationFn: ({ sourcePlanId, title }: { sourcePlanId: ID; title?: string }) =>
+      treatmentPlansRepository.createAlternativeOption(
+        requirePlanActor(session),
+        sourcePlanId,
+        title,
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.treatmentPlans.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.opportunities.all });
     },
   });
 }
@@ -113,6 +169,8 @@ export function useApprovePlanMutation(planId: ID) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.treatmentPlans.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.finance.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.prosthesis.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.opportunities.all });
     },
   });
 }
@@ -128,6 +186,7 @@ export function useUpdateTreatmentItemStatusMutation(planId: ID) {
       queryClient.invalidateQueries({ queryKey: queryKeys.treatmentPlans.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.finance.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.odontogram.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.prosthesis.all });
     },
   });
 }

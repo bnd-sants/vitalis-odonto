@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Chair, User } from "@/shared/types/domain";
 import { ConflictError, ForbiddenError, ValidationError } from "@/shared/api/client";
+import { createDemoCatalogStore } from "@/shared/api/demo-catalog-store";
+import { createDemoClinicConfigStore } from "@/shared/api/demo-clinic-config-store";
 import {
   MAX_ACTIVE_CHAIRS_V1,
   MIN_ACTIVE_CHAIRS_V1,
   createDemoDirectoryStore,
 } from "@/shared/api/demo-directory-store";
+import { toCents } from "@/shared/lib/money";
 import {
   createInMemorySettingsRepository,
   type SettingsActor,
@@ -90,8 +93,12 @@ function makeFixtures() {
   ];
 
   const store = createDemoDirectoryStore(users, chairs);
+  const catalogStore = createDemoCatalogStore();
+  const clinicConfigStore = createDemoClinicConfigStore();
   const repository = createInMemorySettingsRepository({
     directoryStore: store,
+    catalogStore,
+    clinicConfigStore,
     nowProvider: () => new Date(NOW_ISO),
   });
 
@@ -100,7 +107,7 @@ function makeFixtures() {
   const recA: SettingsActor = { user: users[2] };
   const gestorB: SettingsActor = { user: users[3] };
 
-  return { store, repository, gestorA, dentistA, recA, gestorB };
+  return { store, catalogStore, clinicConfigStore, repository, gestorA, dentistA, recA, gestorB };
 }
 
 describe("InMemorySettingsRepository (P1-08)", () => {
@@ -281,5 +288,107 @@ describe("InMemorySettingsRepository (P1-08)", () => {
       active: false,
     });
     expect(inactiveDefault.turnover_minutes).toBe(0);
+  });
+
+  it("persiste commission_rate_bps para dentistas e gerencia catálogo e política financeira com RBAC/tenant", async () => {
+    const { repository, gestorA, gestorB, dentistA, recA } = makeFixtures();
+
+    // Comissão para dentista (4000 bps = 40%)
+    const updatedDentist = await repository.updateUser(gestorA, "user-dentist-a", {
+      full_name: "Dra. Camila",
+      email: "camila@clinic-a.test",
+      roles: ["dentista"],
+      cro: "CRO-PA 4120",
+      commission_rate_bps: 4000,
+      active: true,
+    });
+    expect(updatedDentist.commission_rate_bps).toBe(4000);
+
+    await expect(
+      repository.updateUser(gestorA, "user-dentist-a", {
+        full_name: "Dra. Camila",
+        email: "camila@clinic-a.test",
+        roles: ["dentista"],
+        cro: "CRO-PA 4120",
+        commission_rate_bps: 10500,
+        active: true,
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    // RBAC no catálogo e política financeira
+    await expect(repository.listCatalogProcedures(recA)).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(repository.getFinancePolicy(dentistA)).rejects.toBeInstanceOf(ForbiddenError);
+
+    // CRUD do catálogo sem hard delete
+    const createdProc = await repository.createCatalogProcedure(gestorA, {
+      code: "orto-mnt",
+      name: "Manutenção Ortodôntica",
+      specialty: "Ortodontia",
+      default_price_cents: toCents(19000),
+      cost_cents: toCents(2000),
+      default_duration_min: 30,
+      requires_tooth: false,
+      requires_faces: true, // normalizado para false pois requires_tooth = false
+      triggers_prosthesis_lab: false,
+      active: true,
+    });
+    expect(createdProc.code).toBe("ORTO-MNT");
+    expect(createdProc.requires_faces).toBe(false);
+
+    // Duplicidade de código rejeitada
+    await expect(
+      repository.createCatalogProcedure(gestorA, {
+        code: "ORTO-MNT",
+        name: "Duplicado",
+        specialty: "Ortodontia",
+        default_price_cents: toCents(15000),
+        cost_cents: toCents(0),
+        default_duration_min: 30,
+        requires_tooth: false,
+        requires_faces: false,
+        triggers_prosthesis_lab: false,
+        active: true,
+      }),
+    ).rejects.toBeInstanceOf(ConflictError);
+
+    // Desativação mantém registro quando includeInactive = true
+    const deactivatedProc = await repository.updateCatalogProcedure(gestorA, createdProc.id, {
+      code: createdProc.code,
+      name: "Manutenção Ortodôntica Revisada",
+      specialty: "Ortodontia",
+      default_price_cents: toCents(21000),
+      cost_cents: toCents(2500),
+      default_duration_min: 45,
+      requires_tooth: false,
+      requires_faces: false,
+      triggers_prosthesis_lab: false,
+      active: false,
+    });
+    expect(deactivatedProc.active).toBe(false);
+
+    const activeOnly = await repository.listCatalogProcedures(gestorA, { includeInactive: false });
+    const withInactive = await repository.listCatalogProcedures(gestorA, { includeInactive: true });
+    expect(activeOnly.some((p) => p.id === createdProc.id)).toBe(false);
+    expect(withInactive.some((p) => p.id === createdProc.id)).toBe(true);
+
+    // Isolamento de tenant no catálogo
+    const clinicBProcs = await repository.listCatalogProcedures(gestorB, { includeInactive: true });
+    expect(clinicBProcs.some((p) => p.code === "ORTO-MNT")).toBe(false);
+
+    // Política financeira da clínica
+    const defaultPolicy = await repository.getFinancePolicy(gestorA);
+    expect(defaultPolicy.discount_audit_threshold_bps).toBe(1000);
+    expect(defaultPolicy.mdr_bps_by_method.cartao).toBe(350);
+
+    const updatedPolicy = await repository.updateFinancePolicy(gestorA, {
+      discount_audit_threshold_bps: 1500,
+      mdr_bps_by_method: { pix: 50, cartao: 420, dinheiro: 0 },
+    });
+    expect(updatedPolicy.discount_audit_threshold_bps).toBe(1500);
+    expect(updatedPolicy.mdr_bps_by_method).toEqual({ pix: 50, cartao: 420, dinheiro: 0 });
+
+    // Outra clínica mantém default próprio
+    const policyB = await repository.getFinancePolicy(gestorB);
+    expect(policyB.discount_audit_threshold_bps).toBe(1000);
   });
 });

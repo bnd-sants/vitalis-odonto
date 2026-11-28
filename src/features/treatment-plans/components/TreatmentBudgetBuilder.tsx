@@ -2,16 +2,19 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
+  Ban,
   CheckCircle2,
   ClipboardCheck,
+  Columns2,
   CopyPlus,
+  FlaskConical,
+  Grid2x2Plus,
   Lock,
   Play,
   Plus,
   Printer,
   Save,
   Trash2,
-  Ban,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -19,16 +22,21 @@ import {
   type Cents,
   type LocalDate,
   type Patient,
+  type ProcedureDefinition,
   type ToothCondition,
   type ToothFDI,
   type ToothFace,
   type TreatmentItem,
 } from "@/shared/types/domain";
+import { DEFAULT_DISCOUNT_AUDIT_THRESHOLD_BPS } from "@/shared/api/demo-clinic-config-store";
+import { sharedDemoDirectoryStore } from "@/shared/api/demo-directory-store";
 import { formatISODateTimeBR, formatLocalDateBR, getTodayLocalDate } from "@/shared/lib/date";
 import { formatCentsToBRL, parseBRLToCents, toCents } from "@/shared/lib/money";
 import { DEMO_USERS, hasPermission, useSessionQuery } from "@/features/auth";
 import { useEvolutionsQuery } from "@/features/clinical";
 import {
+  ALL_DECIDUOUS_FDI,
+  ALL_PERMANENT_FDI,
   FaceSelector,
   resolveFaceLabel,
   usePreliminaryPlanItemsQuery,
@@ -41,13 +49,21 @@ import {
 } from "@/features/treatment-plans/lib/procedure-catalog";
 import {
   addMonthsToLocalDate,
+  buildInstallments,
+  calculateDiscountBps,
   calculateTotals,
   canEditPlan,
   canTransitionItemStatus,
+  exceedsDiscountAuditThreshold,
+  formatBpsToPercent,
+  type PlannedInstallment,
 } from "@/features/treatment-plans/lib/budget-rules";
 import type { TreatmentPlanWithDetails } from "@/features/treatment-plans/api/treatment-plans.repository";
 import {
   useApprovePlanMutation,
+  useClinicFinancePolicyQuery,
+  useClinicProcedureCatalogQuery,
+  useCreateAlternativeOptionMutation,
   useCreateRevisionDraftMutation,
   useUpdateDraftPlanMutation,
   useUpdateTreatmentItemStatusMutation,
@@ -85,6 +101,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
 
 interface DraftItemRow {
   rowKey: string;
@@ -96,6 +113,8 @@ interface DraftItemRow {
   faces: ToothFace[];
   quantity: number;
   unit_price_input: string;
+  unit_cost_cents?: Cents;
+  triggers_prosthesis_lab?: boolean;
 }
 
 interface TreatmentBudgetBuilderProps {
@@ -112,9 +131,14 @@ function centsToPlainInput(cents: Cents): string {
 function suggestCompletionOdontogramState(item: TreatmentItem): ToothCondition {
   const code = item.procedure_code.toUpperCase();
   if (code.startsWith("ENDO")) return "canal_endodontia";
-  if (code.startsWith("EXO")) return "ausente";
-  if (code.startsWith("IMPL")) return "implante";
-  if (item.faces.length > 0 || code.startsWith("REST") || code.startsWith("COROA")) {
+  if (code.startsWith("EXO") || code.startsWith("CIR-EXO")) return "ausente";
+  if (code.startsWith("IMP")) return "implante";
+  if (
+    item.faces.length > 0 ||
+    code.startsWith("REST") ||
+    code.startsWith("COROA") ||
+    code.startsWith("PROT")
+  ) {
     return "restaurado";
   }
   return "higido";
@@ -138,15 +162,26 @@ function toDraftRows(items: readonly TreatmentItem[]): DraftItemRow[] {
     faces: [...item.faces],
     quantity: item.quantity,
     unit_price_input: centsToPlainInput(item.unit_price_cents),
+    unit_cost_cents: item.unit_cost_cents,
+    triggers_prosthesis_lab: item.triggers_prosthesis_lab,
   }));
 }
 
 export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuilderProps) {
   const navigate = useNavigate();
   const { data: session } = useSessionQuery();
+  const clinicId = session?.clinic.id;
   const canWrite = hasPermission(session?.user, "plans:write");
   const isDraft = canEditPlan(details.plan.status);
   const canEditDraft = canWrite && isDraft;
+
+  const { data: clinicCatalog } = useClinicProcedureCatalogQuery(false);
+  const availableCatalog: readonly ProcedureDefinition[] =
+    clinicCatalog && clinicCatalog.length > 0 ? clinicCatalog : PROCEDURE_CATALOG;
+
+  const { data: financePolicy } = useClinicFinancePolicyQuery();
+  const discountThresholdBps =
+    financePolicy?.discount_audit_threshold_bps ?? DEFAULT_DISCOUNT_AUDIT_THRESHOLD_BPS;
 
   const { data: preliminaryItems = [] } = usePreliminaryPlanItemsQuery(patient.id);
   const { data: evolutions = [] } = useEvolutionsQuery(canWrite ? patient.id : undefined);
@@ -154,14 +189,20 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
   const updateDraftMutation = useUpdateDraftPlanMutation(details.plan.id);
   const approveMutation = useApprovePlanMutation(details.plan.id);
   const revisionMutation = useCreateRevisionDraftMutation();
+  const alternativeMutation = useCreateAlternativeOptionMutation();
   const itemStatusMutation = useUpdateTreatmentItemStatusMutation(details.plan.id);
 
+  const [planTitle, setPlanTitle] = useState(details.plan.title ?? "");
   const [draftItems, setDraftItems] = useState<DraftItemRow[]>(() => toDraftRows(details.items));
   const [discountInput, setDiscountInput] = useState(() =>
     centsToPlainInput(details.plan.discount_cents),
   );
+  const [discountReason, setDiscountReason] = useState(details.plan.discount_reason ?? "");
   const [validUntil, setValidUntil] = useState(details.plan.valid_until ?? "");
   const [builderError, setBuilderError] = useState<string | null>(null);
+  const [createdRemainingPlan, setCreatedRemainingPlan] = useState<TreatmentPlanWithDetails | null>(
+    null,
+  );
 
   // Add item form state
   const [selectedCatalogCode, setSelectedCatalogCode] = useState<string>(PROCEDURE_CATALOG[0].code);
@@ -174,6 +215,16 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
     centsToPlainInput(PROCEDURE_CATALOG[0].default_price_cents),
   );
 
+  // Multiply by selected teeth dialog state
+  const [multiplyDialogOpen, setMultiplyDialogOpen] = useState(false);
+  const [selectedTeethForMultiply, setSelectedTeethForMultiply] = useState<ToothFDI[]>([]);
+  const [multiplyManualFdiInput, setMultiplyManualFdiInput] = useState("");
+  const [multiplyMode, setMultiplyMode] = useState<"per_tooth" | "single_multiplied">("per_tooth");
+  const [multiplyDentition, setMultiplyDentition] = useState<"permanente" | "decidua">(
+    "permanente",
+  );
+  const [multiplyError, setMultiplyError] = useState<string | null>(null);
+
   // Installment state
   const [installmentCount, setInstallmentCount] = useState(1);
   const [firstDueDate, setFirstDueDate] = useState<LocalDate>(() =>
@@ -184,6 +235,14 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
   ]);
   const [downPaymentInput, setDownPaymentInput] = useState("");
   const [idempotencyKey, setIdempotencyKey] = useState(() => makeRowKey());
+
+  // Approval / partial approval modal state
+  const [approvalDialogOpen, setApprovalDialogOpen] = useState(false);
+  const [selectedApprovalRowKeys, setSelectedApprovalRowKeys] = useState<string[]>([]);
+  const [createRemainingDraft, setCreateRemainingDraft] = useState(true);
+  const [modalDiscountInput, setModalDiscountInput] = useState("0,00");
+  const [modalDiscountReason, setModalDiscountReason] = useState("");
+  const [approvalModalError, setApprovalModalError] = useState<string | null>(null);
 
   // Complete / cancel item dialogs
   const [completeTargetItem, setCompleteTargetItem] = useState<TreatmentItem | null>(null);
@@ -206,20 +265,25 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
   }, [completeTargetItem]);
 
   useEffect(() => {
+    setPlanTitle(details.plan.title ?? "");
     setDraftItems(toDraftRows(details.items));
     setDiscountInput(centsToPlainInput(details.plan.discount_cents));
+    setDiscountReason(details.plan.discount_reason ?? "");
     setValidUntil(details.plan.valid_until ?? "");
     setBuilderError(null);
   }, [
     details.plan.id,
     details.plan.updated_at,
-    details.items,
+    details.plan.title,
     details.plan.discount_cents,
+    details.plan.discount_reason,
     details.plan.valid_until,
+    details.items,
   ]);
 
   useEffect(() => {
     setIdempotencyKey(makeRowKey());
+    setCreatedRemainingPlan(null);
   }, [details.plan.id]);
 
   const syncDueDatesForCount = (count: number, baseFirstDate: LocalDate) => {
@@ -247,6 +311,14 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
     if (index === 0) {
       setFirstDueDate(nextDate);
     }
+  };
+
+  const resolveCatalogProcedure = (code: string): ProcedureDefinition | undefined => {
+    const normalized = code.trim().toUpperCase();
+    return (
+      availableCatalog.find((proc) => proc.code.toUpperCase() === normalized) ??
+      findProcedureByCode(code, clinicId)
+    );
   };
 
   const unimportedPreliminaryItems = useMemo(() => {
@@ -313,10 +385,167 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
     }
   }, [isDraft, details.plan, draftItems, discountInput]);
 
+  const draftDiscountBps = useMemo(() => {
+    if (draftComputation.subtotal_cents <= 0 || draftComputation.discount_cents <= 0) {
+      return 0;
+    }
+    return calculateDiscountBps(draftComputation.subtotal_cents, draftComputation.discount_cents);
+  }, [draftComputation.subtotal_cents, draftComputation.discount_cents]);
+
+  const draftRequiresDiscountReason = useMemo(() => {
+    if (draftComputation.error || draftComputation.subtotal_cents <= 0) {
+      return false;
+    }
+    return exceedsDiscountAuditThreshold(
+      draftComputation.subtotal_cents,
+      draftComputation.discount_cents,
+      discountThresholdBps,
+    );
+  }, [
+    draftComputation.error,
+    draftComputation.subtotal_cents,
+    draftComputation.discount_cents,
+    discountThresholdBps,
+  ]);
+
+  // Real-time partial approval calculation inside modal
+  const approvalPreview = useMemo(() => {
+    const selectedSet = new Set(selectedApprovalRowKeys);
+    const selectedRows = draftItems.filter((row) => selectedSet.has(row.rowKey));
+    const unselectedCount = draftItems.length - selectedRows.length;
+
+    if (selectedRows.length === 0) {
+      return {
+        selectedCount: 0,
+        unselectedCount,
+        subtotal_cents: toCents(0),
+        discount_cents: toCents(0),
+        total_cents: toCents(0),
+        discountBps: 0,
+        needsDiscountReason: false,
+        installments: [] as PlannedInstallment[],
+        error: "Selecione ao menos um procedimento para aprovar.",
+      };
+    }
+
+    const parsedDiscount = modalDiscountInput.trim()
+      ? parseBRLToCents(modalDiscountInput)
+      : toCents(0);
+    if (parsedDiscount === null) {
+      return {
+        selectedCount: selectedRows.length,
+        unselectedCount,
+        subtotal_cents: toCents(0),
+        discount_cents: toCents(0),
+        total_cents: toCents(0),
+        discountBps: 0,
+        needsDiscountReason: false,
+        installments: [] as PlannedInstallment[],
+        error: "Valor de desconto inválido para aprovação.",
+      };
+    }
+
+    const priced: Array<{ quantity: number; unit_price_cents: Cents }> = [];
+    for (const row of selectedRows) {
+      const priceCents = parseBRLToCents(row.unit_price_input);
+      if (priceCents === null || !Number.isInteger(row.quantity) || row.quantity <= 0) {
+        return {
+          selectedCount: selectedRows.length,
+          unselectedCount,
+          subtotal_cents: toCents(0),
+          discount_cents: parsedDiscount,
+          total_cents: toCents(0),
+          discountBps: 0,
+          needsDiscountReason: false,
+          installments: [] as PlannedInstallment[],
+          error: `Revise quantidade ou preço de "${row.procedure_name}".`,
+        };
+      }
+      priced.push({ quantity: row.quantity, unit_price_cents: priceCents });
+    }
+
+    let totals: ReturnType<typeof calculateTotals>;
+    try {
+      totals = calculateTotals(priced, parsedDiscount);
+    } catch (err) {
+      return {
+        selectedCount: selectedRows.length,
+        unselectedCount,
+        subtotal_cents: toCents(0),
+        discount_cents: parsedDiscount,
+        total_cents: toCents(0),
+        discountBps: 0,
+        needsDiscountReason: false,
+        installments: [] as PlannedInstallment[],
+        error: err instanceof Error ? err.message : "Totais inválidos para aprovação.",
+      };
+    }
+
+    const discountBps = calculateDiscountBps(totals.subtotal_cents, totals.discount_cents);
+    const needsDiscountReason = exceedsDiscountAuditThreshold(
+      totals.subtotal_cents,
+      totals.discount_cents,
+      discountThresholdBps,
+    );
+
+    const trimmedDown = downPaymentInput.trim();
+    const downPaymentCents = trimmedDown ? parseBRLToCents(trimmedDown) : toCents(0);
+    if (trimmedDown && downPaymentCents === null) {
+      return {
+        selectedCount: selectedRows.length,
+        unselectedCount,
+        ...totals,
+        discountBps,
+        needsDiscountReason,
+        installments: [] as PlannedInstallment[],
+        error: "Valor de entrada inválido.",
+      };
+    }
+
+    try {
+      const installments = buildInstallments({
+        total_cents: totals.total_cents,
+        installment_count: installmentCount,
+        first_due_date: firstDueDate,
+        due_dates: dueDates.length === installmentCount ? dueDates : undefined,
+        down_payment_cents: downPaymentCents ?? toCents(0),
+      });
+      return {
+        selectedCount: selectedRows.length,
+        unselectedCount,
+        ...totals,
+        discountBps,
+        needsDiscountReason,
+        installments,
+        error: null as string | null,
+      };
+    } catch (err) {
+      return {
+        selectedCount: selectedRows.length,
+        unselectedCount,
+        ...totals,
+        discountBps,
+        needsDiscountReason,
+        installments: [] as PlannedInstallment[],
+        error:
+          err instanceof Error ? err.message : "Parcelamento inválido para os itens escolhidos.",
+      };
+    }
+  }, [
+    selectedApprovalRowKeys,
+    draftItems,
+    modalDiscountInput,
+    discountThresholdBps,
+    downPaymentInput,
+    installmentCount,
+    firstDueDate,
+    dueDates,
+  ]);
+
   const handleCatalogChange = (value: string) => {
     setSelectedCatalogCode(value);
     if (value !== "MANUAL") {
-      const proc = findProcedureByCode(value);
+      const proc = resolveCatalogProcedure(value);
       if (proc) {
         setNewPriceInput(centsToPlainInput(proc.default_price_cents));
         if (!proc.requires_tooth) {
@@ -329,7 +558,7 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
 
   const handleImportPreliminary = (itemsToImport: readonly PreliminaryPlanItem[]) => {
     const newRows: DraftItemRow[] = itemsToImport.map((item) => {
-      const suggested = suggestProcedureForCondition(item.source_state);
+      const suggested = suggestProcedureForCondition(item.source_state, clinicId);
       return {
         rowKey: makeRowKey(),
         odontogram_record_id: item.odontogram_record_id,
@@ -339,6 +568,8 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
         faces: [...item.faces],
         quantity: 1,
         unit_price_input: centsToPlainInput(suggested.default_price_cents),
+        unit_cost_cents: suggested.cost_cents,
+        triggers_prosthesis_lab: suggested.triggers_prosthesis_lab,
       };
     });
     setDraftItems((prev) => [...prev, ...newRows]);
@@ -349,7 +580,7 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
   const handleAddCustomOrCatalogItem = () => {
     setBuilderError(null);
     const isManual = selectedCatalogCode === "MANUAL";
-    const proc = isManual ? null : findProcedureByCode(selectedCatalogCode);
+    const proc = isManual ? null : resolveCatalogProcedure(selectedCatalogCode);
     const code = isManual ? manualCode.trim() : (proc?.code ?? "");
     const name = isManual ? manualName.trim() : (proc?.name ?? "");
 
@@ -396,6 +627,8 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
         faces: validTooth ? [...newFaces] : [],
         quantity: qty,
         unit_price_input: centsToPlainInput(priceCents),
+        unit_cost_cents: proc?.cost_cents ?? toCents(0),
+        triggers_prosthesis_lab: proc?.triggers_prosthesis_lab ?? false,
       },
     ]);
 
@@ -407,16 +640,142 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
     setNewQuantity("1");
   };
 
-  const buildDraftPayload = () => {
+  const openMultiplyDialog = () => {
+    setMultiplyError(null);
+    setSelectedTeethForMultiply([]);
+    setMultiplyManualFdiInput("");
+    setMultiplyMode("per_tooth");
+    setMultiplyDialogOpen(true);
+  };
+
+  const toggleMultiplyTooth = (tooth: ToothFDI) => {
+    setMultiplyError(null);
+    setSelectedTeethForMultiply((prev) =>
+      prev.includes(tooth) ? prev.filter((item) => item !== tooth) : [...prev, tooth],
+    );
+  };
+
+  const parseMultiplySelectedTeeth = (): { teeth: ToothFDI[]; error: string | null } => {
+    const manualTokens = multiplyManualFdiInput
+      .split(/[\s,;]+/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    const invalidTokens = manualTokens.filter((token) => !isToothFDI(token));
+    if (invalidTokens.length > 0) {
+      return {
+        teeth: [],
+        error: `Código(s) FDI inválido(s): ${invalidTokens.join(", ")} (use 11–48 ou 51–85).`,
+      };
+    }
+
+    const combined = Array.from(
+      new Set<ToothFDI>([...selectedTeethForMultiply, ...(manualTokens as ToothFDI[])]),
+    );
+    return { teeth: combined, error: null };
+  };
+
+  const multiplyParsed = useMemo(
+    () => parseMultiplySelectedTeeth(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectedTeethForMultiply, multiplyManualFdiInput],
+  );
+
+  const multiplyUnitPriceCents = parseBRLToCents(newPriceInput);
+  const multiplyPreviewTotalCents =
+    multiplyUnitPriceCents !== null && multiplyParsed.teeth.length > 0
+      ? toCents(multiplyUnitPriceCents * multiplyParsed.teeth.length)
+      : toCents(0);
+
+  const handleConfirmMultiplyByTeeth = () => {
+    setMultiplyError(null);
+    const isManual = selectedCatalogCode === "MANUAL";
+    const proc = isManual ? null : resolveCatalogProcedure(selectedCatalogCode);
+    const code = isManual ? manualCode.trim() : (proc?.code ?? "");
+    const name = isManual ? manualName.trim() : (proc?.name ?? "");
+
+    if (!code || name.length < 2) {
+      setMultiplyError("Informe código e nome do procedimento antes de multiplicar.");
+      return;
+    }
+    if (multiplyParsed.error) {
+      setMultiplyError(multiplyParsed.error);
+      return;
+    }
+    if (multiplyParsed.teeth.length === 0) {
+      setMultiplyError("Selecione ou digite ao menos um dente FDI válido.");
+      return;
+    }
+    const priceCents = parseBRLToCents(newPriceInput);
+    if (priceCents === null) {
+      setMultiplyError("Preço unitário inválido. Use formato BRL (ex.: 220,00).");
+      return;
+    }
+
+    const generatedRows: DraftItemRow[] =
+      multiplyMode === "per_tooth"
+        ? multiplyParsed.teeth.map((tooth) => ({
+            rowKey: makeRowKey(),
+            procedure_code: code,
+            procedure_name: name,
+            tooth_fdi: tooth,
+            faces: [],
+            quantity: 1,
+            unit_price_input: centsToPlainInput(priceCents),
+            unit_cost_cents: proc?.cost_cents ?? toCents(0),
+            triggers_prosthesis_lab: proc?.triggers_prosthesis_lab ?? false,
+          }))
+        : [
+            {
+              rowKey: makeRowKey(),
+              procedure_code: code,
+              procedure_name: `${name} (dentes ${multiplyParsed.teeth.join(", ")})`,
+              tooth_fdi: undefined,
+              faces: [],
+              quantity: multiplyParsed.teeth.length,
+              unit_price_input: centsToPlainInput(priceCents),
+              unit_cost_cents: proc?.cost_cents ?? toCents(0),
+              triggers_prosthesis_lab: proc?.triggers_prosthesis_lab ?? false,
+            },
+          ];
+
+    setDraftItems((prev) => [...prev, ...generatedRows]);
+    setMultiplyDialogOpen(false);
+    toast.success(
+      multiplyMode === "per_tooth"
+        ? `${generatedRows.length} linha(s) adicionada(s) por dente.`
+        : `Procedimento multiplicado para ${multiplyParsed.teeth.length} dente(s).`,
+    );
+  };
+
+  const buildDraftPayload = (overrideDiscountCents?: Cents, overrideReason?: string) => {
     if (draftComputation.error) {
       throw new Error(draftComputation.error);
     }
-    const discountCents = discountInput.trim() ? parseBRLToCents(discountInput) : toCents(0);
-    if (discountCents === null) {
+    const parsedDiscountCents = discountInput.trim() ? parseBRLToCents(discountInput) : toCents(0);
+    if (parsedDiscountCents === null) {
       throw new Error("Desconto inválido.");
+    }
+    const discountCents = overrideDiscountCents ?? parsedDiscountCents;
+
+    const effectiveReason = (overrideReason ?? discountReason).trim();
+    const requiresReason =
+      draftComputation.subtotal_cents > 0 &&
+      exceedsDiscountAuditThreshold(
+        draftComputation.subtotal_cents,
+        discountCents,
+        discountThresholdBps,
+      );
+    if (requiresReason && effectiveReason.length < 5) {
+      const pct = calculateDiscountBps(draftComputation.subtotal_cents, discountCents);
+      throw new Error(
+        `Desconto de ${formatBpsToPercent(pct)} excede o teto auditável (${formatBpsToPercent(discountThresholdBps)}). Informe uma justificativa com ao menos 5 caracteres.`,
+      );
     }
 
     return {
+      title: planTitle.trim() || undefined,
+      comparison_group_id: details.plan.comparison_group_id,
       items: draftItems.map((row) => {
         const priceCents = parseBRLToCents(row.unit_price_input);
         if (priceCents === null) {
@@ -431,9 +790,12 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
           faces: row.faces,
           quantity: row.quantity,
           unit_price_cents: priceCents,
+          unit_cost_cents: row.unit_cost_cents,
+          triggers_prosthesis_lab: row.triggers_prosthesis_lab,
         };
       }),
       discount_cents: discountCents,
+      discount_reason: effectiveReason || undefined,
       valid_until: validUntil || undefined,
     };
   };
@@ -449,11 +811,56 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
     }
   };
 
-  const handleApprovePlan = async () => {
+  const handleOpenApprovalModal = () => {
     setBuilderError(null);
+    setApprovalModalError(null);
+    if (draftComputation.error) {
+      setBuilderError(draftComputation.error);
+      return;
+    }
+    if (draftItems.length === 0) {
+      setBuilderError("Adicione ao menos um procedimento antes de aprovar.");
+      return;
+    }
+    setSelectedApprovalRowKeys(draftItems.map((row) => row.rowKey));
+    setCreateRemainingDraft(true);
+    setModalDiscountInput(discountInput);
+    setModalDiscountReason(discountReason);
+    setApprovalDialogOpen(true);
+  };
+
+  const handleConfirmApprovePlan = async () => {
+    setApprovalModalError(null);
+    setBuilderError(null);
+
+    if (approvalPreview.error) {
+      setApprovalModalError(approvalPreview.error);
+      return;
+    }
+
+    const trimmedModalReason = modalDiscountReason.trim();
+    if (approvalPreview.needsDiscountReason && trimmedModalReason.length < 5) {
+      setApprovalModalError(
+        `Desconto de ${formatBpsToPercent(approvalPreview.discountBps)} excede o teto auditável (${formatBpsToPercent(discountThresholdBps)}). Informe uma justificativa com ao menos 5 caracteres.`,
+      );
+      return;
+    }
+
     try {
-      const payload = buildDraftPayload();
-      await updateDraftMutation.mutateAsync(payload);
+      const isPartial = approvalPreview.unselectedCount > 0;
+      const draftPayload = buildDraftPayload(
+        approvalPreview.discount_cents,
+        trimmedModalReason || discountReason,
+      );
+      const savedDraft = await updateDraftMutation.mutateAsync(draftPayload);
+
+      const selectedSet = new Set(selectedApprovalRowKeys);
+      const approvedItemIds = savedDraft.items
+        .filter((_, idx) => {
+          const row = draftItems[idx];
+          return row ? selectedSet.has(row.rowKey) : false;
+        })
+        .map((item) => item.id);
 
       const trimmedDown = downPaymentInput.trim();
       const downPaymentCents = trimmedDown ? parseBRLToCents(trimmedDown) : toCents(0);
@@ -461,17 +868,30 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
         throw new Error("Valor de entrada inválido.");
       }
 
-      await approveMutation.mutateAsync({
+      const result = await approveMutation.mutateAsync({
         installment_count: installmentCount,
         first_due_date: firstDueDate,
         due_dates: dueDates.length === installmentCount ? dueDates : undefined,
         down_payment_cents: downPaymentCents ?? toCents(0),
+        approved_item_ids: isPartial ? approvedItemIds : undefined,
+        create_remaining_draft: isPartial ? createRemainingDraft : undefined,
+        discount_cents: isPartial ? approvalPreview.discount_cents : undefined,
+        discount_reason: trimmedModalReason || undefined,
         idempotency_key: idempotencyKey,
       });
 
-      toast.success("Orçamento aprovado e parcelas geradas com sucesso.");
+      setApprovalDialogOpen(false);
+      if (result.remainingDraftPlan) {
+        setCreatedRemainingPlan(result.remainingDraftPlan);
+        toast.success(
+          "Orçamento aprovado parcialmente e novo rascunho criado com os itens pendentes.",
+        );
+      } else {
+        toast.success("Orçamento aprovado e parcelas geradas com sucesso.");
+      }
     } catch (err) {
-      setBuilderError(err instanceof Error ? err.message : "Não foi possível aprovar o plano.");
+      const msg = err instanceof Error ? err.message : "Não foi possível aprovar o plano.";
+      setApprovalModalError(msg);
     }
   };
 
@@ -483,6 +903,19 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
       navigate(`/pacientes/${patient.id}/planos/${revision.plan.id}`);
     } catch (err) {
       setBuilderError(err instanceof Error ? err.message : "Erro ao criar revisão.");
+    }
+  };
+
+  const handleCreateAlternativeOption = async () => {
+    setBuilderError(null);
+    try {
+      const alternative = await alternativeMutation.mutateAsync({ sourcePlanId: details.plan.id });
+      toast.success(
+        `Opção comparativa "${alternative.plan.title ?? "Nova opção"}" criada em rascunho.`,
+      );
+      navigate(`/pacientes/${patient.id}/planos/${alternative.plan.id}`);
+    } catch (err) {
+      setBuilderError(err instanceof Error ? err.message : "Erro ao criar opção comparativa.");
     }
   };
 
@@ -542,9 +975,12 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
     }
   };
 
-  const dentist = DEMO_USERS.find((u) => u.id === details.plan.dentist_id);
+  const dentist =
+    sharedDemoDirectoryStore.findUserById(details.plan.clinic_id, details.plan.dentist_id) ??
+    DEMO_USERS.find((u) => u.id === details.plan.dentist_id);
   const approver = details.plan.approved_by
-    ? DEMO_USERS.find((u) => u.id === details.plan.approved_by)
+    ? (sharedDemoDirectoryStore.findUserById(details.plan.clinic_id, details.plan.approved_by) ??
+      DEMO_USERS.find((u) => u.id === details.plan.approved_by))
     : undefined;
 
   const formatFaces = (tooth: ToothFDI | undefined, faces: readonly ToothFace[]) => {
@@ -557,6 +993,7 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
     updateDraftMutation.isPending ||
     approveMutation.isPending ||
     revisionMutation.isPending ||
+    alternativeMutation.isPending ||
     itemStatusMutation.isPending;
 
   return (
@@ -565,9 +1002,16 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="font-display text-xl font-semibold text-text-strong">
-              Orçamento / Plano de Tratamento
+              {details.plan.title
+                ? `Orçamento — ${details.plan.title}`
+                : "Orçamento / Plano de Tratamento"}
             </h2>
             <StatusPill status={details.plan.status} />
+            {details.plan.comparison_group_id && (
+              <Badge variant="outline" className="text-[11px]">
+                Comparativo A/B
+              </Badge>
+            )}
           </div>
           <p className="text-xs text-muted-foreground">
             Responsável técnico: {dentist?.full_name ?? "Dentista"}
@@ -583,6 +1027,18 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
           <Button asChild variant="outline" size="sm">
             <Link to={`/pacientes/${patient.id}/planos`}>Todos os planos</Link>
           </Button>
+          {canWrite && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isBusy}
+              onClick={handleCreateAlternativeOption}
+            >
+              <Columns2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              Criar opção comparativa
+            </Button>
+          )}
           <Button asChild variant="outline" size="sm">
             <Link to={`/orcamentos/${details.plan.id}/imprimir`}>
               <Printer className="mr-1.5 h-4 w-4" aria-hidden="true" />
@@ -603,6 +1059,23 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
           )}
         </div>
       </div>
+
+      {createdRemainingPlan && (
+        <Alert className="border-success/40 bg-success-50/70 text-success-700">
+          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span>
+              Os {createdRemainingPlan.items.length} procedimento(s) não aprovados agora foram
+              separados no rascunho <strong>{createdRemainingPlan.plan.title}</strong>.
+            </span>
+            <Button asChild size="sm" variant="outline">
+              <Link to={`/pacientes/${patient.id}/planos/${createdRemainingPlan.plan.id}`}>
+                Abrir rascunho pendente
+              </Link>
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {!isDraft && (
         <Alert className="border-primary/30 bg-primary-50/70 text-primary-800">
@@ -675,7 +1148,15 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
                       return (
                         <TableRow key={row.rowKey}>
                           <TableCell>
-                            <div className="font-medium text-text-strong">{row.procedure_name}</div>
+                            <div className="flex flex-wrap items-center gap-1.5 font-medium text-text-strong">
+                              <span>{row.procedure_name}</span>
+                              {row.triggers_prosthesis_lab && (
+                                <Badge variant="secondary" className="text-[10px]">
+                                  <FlaskConical className="mr-1 h-3 w-3" aria-hidden="true" />
+                                  Lab / Prótese
+                                </Badge>
+                              )}
+                            </div>
                             <div className="font-mono text-[11px] text-muted-foreground">
                               {row.procedure_code}
                               {row.odontogram_record_id ? " · Vínculo odontograma" : ""}
@@ -761,7 +1242,15 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
                   {details.items.map((item) => (
                     <TableRow key={item.id}>
                       <TableCell>
-                        <div className="font-medium text-text-strong">{item.procedure_name}</div>
+                        <div className="flex flex-wrap items-center gap-1.5 font-medium text-text-strong">
+                          <span>{item.procedure_name}</span>
+                          {item.triggers_prosthesis_lab && (
+                            <Badge variant="secondary" className="text-[10px]">
+                              <FlaskConical className="mr-1 h-3 w-3" aria-hidden="true" />
+                              Lab / Prótese
+                            </Badge>
+                          )}
+                        </div>
                         <div className="font-mono text-[11px] text-muted-foreground">
                           {item.procedure_code}
                           {item.completed_at
@@ -852,7 +1341,7 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
                       <SelectValue placeholder="Selecione" />
                     </SelectTrigger>
                     <SelectContent>
-                      {PROCEDURE_CATALOG.map((proc) => (
+                      {availableCatalog.map((proc) => (
                         <SelectItem key={proc.code} value={proc.code}>
                           {proc.name} ({formatCentsToBRL(proc.default_price_cents)})
                         </SelectItem>
@@ -935,15 +1424,21 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
                 )}
               </div>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleAddCustomOrCatalogItem}
-              >
-                <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                Adicionar item ao orçamento
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleAddCustomOrCatalogItem}
+                >
+                  <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  Adicionar item ao orçamento
+                </Button>
+                <Button type="button" variant="secondary" size="sm" onClick={openMultiplyDialog}>
+                  <Grid2x2Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  Multiplicar por dentes selecionados
+                </Button>
+              </div>
             </div>
           )}
         </CardContent>
@@ -1021,6 +1516,17 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
+              <Label htmlFor="budget-plan-title">Título da opção (opcional)</Label>
+              <Input
+                id="budget-plan-title"
+                value={planTitle}
+                disabled={!canEditDraft}
+                onChange={(e) => setPlanTitle(e.target.value)}
+                placeholder="Ex.: Opção A — Resina composta"
+              />
+            </div>
+
+            <div className="space-y-1.5">
               <Label htmlFor="budget-valid-until">Validade do orçamento</Label>
               <Input
                 id="budget-valid-until"
@@ -1032,7 +1538,20 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="budget-discount">Desconto (R$)</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="budget-discount">Desconto (R$)</Label>
+                {draftComputation.discount_cents > 0 && draftComputation.subtotal_cents > 0 && (
+                  <span
+                    className={
+                      draftRequiresDiscountReason
+                        ? "text-xs font-semibold text-warning-700"
+                        : "text-xs text-muted-foreground"
+                    }
+                  >
+                    {formatBpsToPercent(draftDiscountBps)}
+                  </span>
+                )}
+              </div>
               <Input
                 id="budget-discount"
                 value={discountInput}
@@ -1041,6 +1560,28 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
                 className="font-mono"
               />
             </div>
+
+            {(draftRequiresDiscountReason || Boolean(discountReason.trim())) && (
+              <div className="space-y-1.5">
+                <Label htmlFor="budget-discount-reason">
+                  Justificativa do desconto{draftRequiresDiscountReason ? " *" : ""}
+                </Label>
+                <Textarea
+                  id="budget-discount-reason"
+                  rows={2}
+                  value={discountReason}
+                  disabled={!canEditDraft}
+                  onChange={(e) => setDiscountReason(e.target.value)}
+                  placeholder="Informe o motivo do desconto concedido (mín. 5 caracteres)..."
+                />
+                {draftRequiresDiscountReason && (
+                  <p className="text-[11px] font-medium text-warning-700">
+                    Desconto de {formatBpsToPercent(draftDiscountBps)} excede o teto auditável de{" "}
+                    {formatBpsToPercent(discountThresholdBps)} — justificativa obrigatória.
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3 text-sm">
               <div className="flex justify-between">
@@ -1087,7 +1628,7 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
                     draftItems.length === 0 ||
                     draftComputation.total_cents <= 0
                   }
-                  onClick={handleApprovePlan}
+                  onClick={handleOpenApprovalModal}
                 >
                   <CheckCircle2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
                   {approveMutation.isPending
@@ -1099,6 +1640,352 @@ export function TreatmentBudgetBuilder({ details, patient }: TreatmentBudgetBuil
           </CardContent>
         </Card>
       </div>
+
+      {/* Modal de multiplicação por dentes FDI */}
+      <Dialog open={multiplyDialogOpen} onOpenChange={setMultiplyDialogOpen}>
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Multiplicar procedimento por dentes selecionados</DialogTitle>
+            <DialogDescription>
+              Selecione os dentes FDI ou informe os códigos separados por vírgula para gerar linhas
+              individuais ou multiplicar a quantidade usando o valor unitário em centavos.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="multiply-fdi-input">
+                  Códigos FDI (separados por vírgula ou espaço)
+                </Label>
+                <Input
+                  id="multiply-fdi-input"
+                  value={multiplyManualFdiInput}
+                  onChange={(e) => {
+                    setMultiplyManualFdiInput(e.target.value);
+                    setMultiplyError(null);
+                  }}
+                  placeholder="Ex.: 11, 12, 21, 22"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="multiply-mode-select">Modo de inclusão</Label>
+                <Select
+                  value={multiplyMode}
+                  onValueChange={(v) => setMultiplyMode(v as "per_tooth" | "single_multiplied")}
+                >
+                  <SelectTrigger id="multiply-mode-select">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="per_tooth">1 linha por dente selecionado</SelectItem>
+                    <SelectItem value="single_multiplied">
+                      Linha única multiplicando a quantidade
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Seleção rápida de dentes FDI
+                </span>
+                <div className="flex gap-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={multiplyDentition === "permanente" ? "default" : "outline"}
+                    onClick={() => setMultiplyDentition("permanente")}
+                  >
+                    Permanentes
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={multiplyDentition === "decidua" ? "default" : "outline"}
+                    onClick={() => setMultiplyDentition("decidua")}
+                  >
+                    Decíduos
+                  </Button>
+                </div>
+              </div>
+
+              <div
+                className="grid grid-cols-8 gap-1.5 rounded-lg border border-border bg-muted/20 p-3"
+                role="group"
+                aria-label="Grade de seleção de dentes FDI"
+              >
+                {(multiplyDentition === "permanente" ? ALL_PERMANENT_FDI : ALL_DECIDUOUS_FDI).map(
+                  (tooth) => {
+                    const isSelected = selectedTeethForMultiply.includes(tooth);
+                    return (
+                      <Button
+                        key={tooth}
+                        type="button"
+                        size="sm"
+                        variant={isSelected ? "default" : "outline"}
+                        aria-pressed={isSelected}
+                        aria-label={`Selecionar dente ${tooth}`}
+                        onClick={() => toggleMultiplyTooth(tooth)}
+                        className="h-8 px-1 font-mono text-xs"
+                      >
+                        {tooth}
+                      </Button>
+                    );
+                  },
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs">
+              <span>
+                Dentes selecionados:{" "}
+                <strong className="text-text-strong">
+                  {multiplyParsed.teeth.length > 0 ? multiplyParsed.teeth.join(", ") : "Nenhum"}
+                </strong>
+              </span>
+              <span className="font-mono font-semibold text-text-strong">
+                Total previsto: {formatCentsToBRL(multiplyPreviewTotalCents)}
+              </span>
+            </div>
+
+            {(multiplyError || multiplyParsed.error) && (
+              <Alert variant="destructive" role="alert">
+                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                <AlertDescription>{multiplyError ?? multiplyParsed.error}</AlertDescription>
+              </Alert>
+            )}
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={() => setMultiplyDialogOpen(false)}>
+              Cancelar
+            </Button>
+            <Button type="button" onClick={handleConfirmMultiplyByTeeth}>
+              Aplicar ao orçamento
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de aprovação (integral ou parcial) */}
+      <Dialog open={approvalDialogOpen} onOpenChange={setApprovalDialogOpen}>
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Confirmar aprovação do orçamento</DialogTitle>
+            <DialogDescription>
+              Selecione os procedimentos que o paciente está aprovando agora. Os itens desmarcados
+              serão cancelados neste plano e podem gerar um novo rascunho pendente automaticamente.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Procedimentos para aprovação ({approvalPreview.selectedCount}/{draftItems.length})
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSelectedApprovalRowKeys(draftItems.map((r) => r.rowKey))}
+                >
+                  Selecionar todos
+                </Button>
+              </div>
+              <div className="divide-y divide-border rounded-lg border border-border">
+                {draftItems.map((row) => {
+                  const isChecked = selectedApprovalRowKeys.includes(row.rowKey);
+                  const unitCents = parseBRLToCents(row.unit_price_input);
+                  const lineTotal =
+                    unitCents !== null && Number.isInteger(row.quantity) && row.quantity > 0
+                      ? toCents(unitCents * row.quantity)
+                      : toCents(0);
+                  const checkboxId = `approve-item-${row.rowKey}`;
+                  return (
+                    <div
+                      key={row.rowKey}
+                      className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm"
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <Checkbox
+                          id={checkboxId}
+                          checked={isChecked}
+                          onCheckedChange={(checked) => {
+                            setApprovalModalError(null);
+                            setSelectedApprovalRowKeys((prev) =>
+                              checked === true
+                                ? Array.from(new Set([...prev, row.rowKey]))
+                                : prev.filter((key) => key !== row.rowKey),
+                            );
+                          }}
+                        />
+                        <Label
+                          htmlFor={checkboxId}
+                          className="cursor-pointer space-y-0.5 font-normal"
+                        >
+                          <span className="block font-medium text-text-strong">
+                            {row.procedure_name}
+                          </span>
+                          <span className="block text-xs text-muted-foreground">
+                            {formatFaces(row.tooth_fdi, row.faces)} · Qtd. {row.quantity}
+                          </span>
+                        </Label>
+                      </div>
+                      <span className="font-mono text-xs font-semibold text-text-strong">
+                        {formatCentsToBRL(lineTotal)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {approvalPreview.unselectedCount > 0 && (
+              <div className="flex items-start gap-2.5 rounded-lg border border-primary/25 bg-primary-50/40 p-3">
+                <Checkbox
+                  id="approve-create-remaining-draft"
+                  checked={createRemainingDraft}
+                  onCheckedChange={(checked) => setCreateRemainingDraft(checked === true)}
+                />
+                <Label
+                  htmlFor="approve-create-remaining-draft"
+                  className="cursor-pointer text-xs leading-snug font-medium text-text-strong"
+                >
+                  Criar novo rascunho com itens não aprovados ({approvalPreview.unselectedCount}{" "}
+                  item(ns) restante(s))
+                </Label>
+              </div>
+            )}
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="approval-modal-discount">Desconto na aprovação (R$)</Label>
+                  {approvalPreview.discount_cents > 0 && approvalPreview.subtotal_cents > 0 && (
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {formatBpsToPercent(approvalPreview.discountBps)}
+                    </span>
+                  )}
+                </div>
+                <Input
+                  id="approval-modal-discount"
+                  value={modalDiscountInput}
+                  onChange={(e) => {
+                    setModalDiscountInput(e.target.value);
+                    setApprovalModalError(null);
+                  }}
+                  className="font-mono"
+                />
+              </div>
+
+              <div className="space-y-1 rounded-lg border border-border bg-muted/30 p-3 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Subtotal aprovado:</span>
+                  <span className="font-mono">
+                    {formatCentsToBRL(approvalPreview.subtotal_cents)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Desconto:</span>
+                  <span className="font-mono">
+                    -{formatCentsToBRL(approvalPreview.discount_cents)}
+                  </span>
+                </div>
+                <div className="flex justify-between border-t border-border pt-1 text-sm font-bold text-text-strong">
+                  <span>Total a parcelar:</span>
+                  <span className="font-mono">{formatCentsToBRL(approvalPreview.total_cents)}</span>
+                </div>
+              </div>
+            </div>
+
+            {approvalPreview.needsDiscountReason && (
+              <div className="space-y-1.5">
+                <Label htmlFor="approval-modal-discount-reason">
+                  Justificativa do desconto na aprovação *
+                </Label>
+                <Textarea
+                  id="approval-modal-discount-reason"
+                  rows={2}
+                  value={modalDiscountReason}
+                  onChange={(e) => {
+                    setModalDiscountReason(e.target.value);
+                    setApprovalModalError(null);
+                  }}
+                  placeholder="Informe o motivo do desconto acima do teto (mín. 5 caracteres)..."
+                />
+                <p className="text-[11px] font-medium text-warning-700">
+                  Desconto de {formatBpsToPercent(approvalPreview.discountBps)} excede o teto de{" "}
+                  {formatBpsToPercent(discountThresholdBps)}.
+                </p>
+              </div>
+            )}
+
+            {approvalPreview.installments.length > 0 && (
+              <div className="overflow-hidden rounded-lg border border-border">
+                <div className="border-b border-border bg-muted/30 px-3 py-2 text-xs font-semibold text-text-strong">
+                  Prévia das parcelas congeladas ({approvalPreview.installments.length}x)
+                </div>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Parcela</TableHead>
+                      <TableHead>Vencimento</TableHead>
+                      <TableHead className="text-right">Valor</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {approvalPreview.installments.map((inst) => (
+                      <TableRow key={inst.installment_no}>
+                        <TableCell className="text-xs font-medium">
+                          {inst.installment_no}/{inst.installment_count}
+                          {inst.is_down_payment ? " (Entrada)" : ""}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {formatLocalDateBR(inst.due_date)}
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-xs font-semibold">
+                          {formatCentsToBRL(inst.amount_cents)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+
+            {(approvalModalError || approvalPreview.error) && (
+              <Alert variant="destructive" role="alert">
+                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                <AlertDescription>{approvalModalError ?? approvalPreview.error}</AlertDescription>
+              </Alert>
+            )}
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isBusy}
+              onClick={() => setApprovalDialogOpen(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              disabled={isBusy || Boolean(approvalPreview.error)}
+              onClick={handleConfirmApprovePlan}
+            >
+              <CheckCircle2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              {approveMutation.isPending ? "Aprovando..." : "Confirmar aprovação"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Modal de conclusão exigindo evolução SOAP */}
       <Dialog

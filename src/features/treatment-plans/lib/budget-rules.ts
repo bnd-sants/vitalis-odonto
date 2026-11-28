@@ -1,4 +1,5 @@
 import type {
+  BasisPoints,
   Cents,
   ID,
   LocalDate,
@@ -47,6 +48,9 @@ export interface SchedulableTreatmentItem {
   dentist_id: ID;
   item: TreatmentItem;
 }
+
+export type PlanComparisonEntry<T extends { plan: TreatmentPlan }> =
+  { kind: "comparison"; groupId: ID; plans: T[] } | { kind: "single"; plan: T };
 
 const PLAN_TRANSITIONS: Record<TreatmentPlanStatus, readonly TreatmentPlanStatus[]> = {
   rascunho: ["aprovado"],
@@ -108,6 +112,91 @@ export function calculateTotals(
     total_cents,
     activeItemCount,
   };
+}
+
+/**
+ * Pure integer comparison verifying whether a discount exceeds the clinic audit threshold
+ * without any floating-point arithmetic (`discount_cents * 10000 > subtotal_cents * threshold_bps`).
+ */
+export function exceedsDiscountAuditThreshold(
+  subtotalCents: Cents,
+  discountCents: Cents,
+  thresholdBps: BasisPoints,
+): boolean {
+  if (!isValidCents(subtotalCents) || !isValidCents(discountCents)) {
+    throw new RangeError("Subtotal e desconto devem ser inteiros não negativos em centavos.");
+  }
+  if (!Number.isInteger(thresholdBps) || thresholdBps < 0 || thresholdBps > 10000) {
+    throw new RangeError("Teto de auditoria de desconto deve estar entre 0 e 10000 bps.");
+  }
+  if (subtotalCents === 0 || discountCents === 0) {
+    return false;
+  }
+  return BigInt(discountCents) * 10000n > BigInt(subtotalCents) * BigInt(thresholdBps);
+}
+
+/**
+ * Compute discount percentage in integer basis points (0..10000, half-up integer rounding)
+ * for display purposes. Use `exceedsDiscountAuditThreshold` for exact audit threshold checks.
+ */
+export function calculateDiscountBps(subtotalCents: Cents, discountCents: Cents): BasisPoints {
+  if (!isValidCents(subtotalCents) || !isValidCents(discountCents)) {
+    throw new RangeError("Subtotal e desconto devem ser inteiros não negativos em centavos.");
+  }
+  if (subtotalCents === 0 || discountCents === 0) {
+    return 0;
+  }
+  const bps = Number(
+    (BigInt(discountCents) * 10000n + BigInt(subtotalCents) / 2n) / BigInt(subtotalCents),
+  );
+  return Math.min(10000, Math.max(0, bps));
+}
+
+/** Format integer basis points (e.g. `1000` -> `"10,00%"`) without floating-point drift. */
+export function formatBpsToPercent(bps: BasisPoints): string {
+  if (!Number.isInteger(bps) || bps < 0 || bps > 10000) {
+    throw new RangeError("Valor em basis points inválido (0..10000).");
+  }
+  const whole = Math.floor(bps / 100);
+  const frac = String(bps % 100).padStart(2, "0");
+  return `${whole},${frac}%`;
+}
+
+/**
+ * Group plans sharing a `comparison_group_id` (when 2+ plans exist in the group) for
+ * side-by-side comparison rendering, preserving list order.
+ */
+export function groupPlansForComparison<T extends { plan: TreatmentPlan }>(
+  plans: readonly T[],
+): PlanComparisonEntry<T>[] {
+  const countsByGroup = new Map<ID, number>();
+  for (const entry of plans) {
+    const groupId = entry.plan.comparison_group_id;
+    if (groupId) {
+      countsByGroup.set(groupId, (countsByGroup.get(groupId) ?? 0) + 1);
+    }
+  }
+
+  const emittedGroups = new Set<ID>();
+  const result: PlanComparisonEntry<T>[] = [];
+
+  for (const entry of plans) {
+    const groupId = entry.plan.comparison_group_id;
+    if (groupId && (countsByGroup.get(groupId) ?? 0) >= 2) {
+      if (emittedGroups.has(groupId)) {
+        continue;
+      }
+      emittedGroups.add(groupId);
+      const groupMembers = plans
+        .filter((item) => item.plan.comparison_group_id === groupId)
+        .sort((a, b) => a.plan.created_at.localeCompare(b.plan.created_at));
+      result.push({ kind: "comparison", groupId, plans: groupMembers });
+    } else {
+      result.push({ kind: "single", plan: entry });
+    }
+  }
+
+  return result;
 }
 
 /**

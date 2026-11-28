@@ -4,11 +4,24 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Clinic, Patient, Transaction, User } from "@/shared/types/domain";
+import type {
+  Clinic,
+  Patient,
+  Transaction,
+  TreatmentItem,
+  TreatmentPlan,
+  User,
+} from "@/shared/types/domain";
 import { addMonthsToLocalDate, getTodayLocalDate } from "@/shared/lib/date";
 import { toCents } from "@/shared/lib/money";
+import { createDemoClinicConfigStore } from "@/shared/api/demo-clinic-config-store";
+import { createDemoDirectoryStore } from "@/shared/api/demo-directory-store";
+import { createDemoPlansStore } from "@/shared/api/demo-plans-store";
 import { createDemoTransactionsStore } from "@/shared/api/demo-transactions-store";
-import { createInMemoryFinanceRepository } from "@/features/finance/api/finance.repository";
+import {
+  createInMemoryFinanceRepository,
+  type FinanceRepository,
+} from "@/features/finance/api/finance.repository";
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -17,6 +30,13 @@ const mocks = vi.hoisted(() => ({
   createManualTransaction: vi.fn(),
   settleTransaction: vi.fn(),
   cancelTransaction: vi.fn(),
+  listCashClosings: vi.fn(),
+  createCashClosing: vi.fn(),
+  getCommissionSummary: vi.fn(),
+  payoutCommission: vi.fn(),
+  listClinicPlans: vi.fn(),
+  listDiscountAuditPlans: vi.fn(),
+  getFinancePolicy: vi.fn(),
 }));
 
 vi.mock("@/features/auth/api/auth.repository", async (importOriginal) => {
@@ -51,7 +71,14 @@ vi.mock("@/features/finance/api/finance.repository", async (importOriginal) => {
       createManualTransaction: mocks.createManualTransaction,
       settleTransaction: mocks.settleTransaction,
       cancelTransaction: mocks.cancelTransaction,
-    },
+      listCashClosings: mocks.listCashClosings,
+      createCashClosing: mocks.createCashClosing,
+      getCommissionSummary: mocks.getCommissionSummary,
+      payoutCommission: mocks.payoutCommission,
+      listClinicPlans: mocks.listClinicPlans,
+      listDiscountAuditPlans: mocks.listDiscountAuditPlans,
+      getFinancePolicy: mocks.getFinancePolicy,
+    } satisfies FinanceRepository,
   };
 });
 
@@ -83,6 +110,34 @@ const GESTOR: User = {
   full_name: "Marcos Gestor",
   email: "marcos@vitalis.test",
   roles: ["gestor"],
+  active: true,
+  created_at: "2026-01-10T12:00:00.000Z",
+  updated_at: "2026-01-10T12:00:00.000Z",
+};
+
+const DENTIST_1: User = {
+  id: "dent-fin-1",
+  clinic_id: CLINIC.id,
+  auth_id: "auth-d1",
+  full_name: "Dra. Camila Rocha",
+  email: "camila@vitalis.test",
+  roles: ["dentista"],
+  cro: "CRO-PA 4120",
+  commission_rate_bps: 4000,
+  active: true,
+  created_at: "2026-01-10T12:00:00.000Z",
+  updated_at: "2026-01-10T12:00:00.000Z",
+};
+
+const DENTIST_2: User = {
+  id: "dent-fin-2",
+  clinic_id: CLINIC.id,
+  auth_id: "auth-d2",
+  full_name: "Dr. Lucas Mendes",
+  email: "lucas@vitalis.test",
+  roles: ["dentista"],
+  cro: "CRO-PA 5388",
+  commission_rate_bps: 3000,
   active: true,
   created_at: "2026-01-10T12:00:00.000Z",
   updated_at: "2026-01-10T12:00:00.000Z",
@@ -126,11 +181,59 @@ describe("FinanceDashboardPage — testes comportamentais DOM", () => {
     const futureDate = addMonthsToLocalDate(today, 1);
     const todayPaidAt = `${today}T15:00:00.000Z`;
 
+    const initialPlans: TreatmentPlan[] = [
+      {
+        id: "plan-1",
+        clinic_id: CLINIC.id,
+        patient_id: PATIENT.id,
+        dentist_id: DENTIST_1.id,
+        created_by: DENTIST_1.id,
+        title: "Opção A — Resina",
+        status: "aprovado",
+        subtotal_cents: toCents(40000),
+        discount_cents: toCents(5000), // 12,5% > 10%
+        discount_reason: "Desconto fidelidade autorizado",
+        total_cents: toCents(35000),
+        created_at: "2026-02-01T12:00:00.000Z",
+        updated_at: "2026-02-01T12:00:00.000Z",
+      },
+      {
+        id: "plan-draft",
+        clinic_id: CLINIC.id,
+        patient_id: PATIENT.id,
+        dentist_id: DENTIST_2.id,
+        created_by: DENTIST_2.id,
+        status: "rascunho",
+        subtotal_cents: toCents(20000),
+        discount_cents: toCents(0),
+        total_cents: toCents(20000),
+        created_at: "2026-02-02T12:00:00.000Z",
+        updated_at: "2026-02-02T12:00:00.000Z",
+      },
+    ];
+
+    const initialPlanItems: TreatmentItem[] = [
+      {
+        id: "item-1",
+        clinic_id: CLINIC.id,
+        treatment_plan_id: "plan-1",
+        procedure_code: "REST-RES",
+        procedure_name: "Restauração em resina",
+        faces: [],
+        quantity: 1,
+        unit_price_cents: toCents(40000),
+        unit_cost_cents: toCents(3500),
+        status: "planejado",
+        created_at: "2026-02-01T12:00:00.000Z",
+      },
+    ];
+
     const initialTxs: Transaction[] = [
       {
         id: "tx-paid-init",
         clinic_id: CLINIC.id,
         patient_id: PATIENT.id,
+        treatment_plan_id: "plan-1",
         created_by: RECEPTIONIST.id,
         kind: "receita",
         status: "pago",
@@ -180,8 +283,18 @@ describe("FinanceDashboardPage — testes comportamentais DOM", () => {
     ];
 
     const store = createDemoTransactionsStore(initialTxs);
+    const plansStore = createDemoPlansStore(initialPlans, initialPlanItems);
+    const directoryStore = createDemoDirectoryStore(
+      [GESTOR, RECEPTIONIST, DENTIST_1, DENTIST_2],
+      [],
+    );
+    const clinicConfigStore = createDemoClinicConfigStore();
+
     const repo = createInMemoryFinanceRepository({
       transactionsStore: store,
+      plansStore,
+      directoryStore,
+      clinicConfigStore,
       getPatientById: async (actor, id) =>
         actor.user.clinic_id === CLINIC.id && id === PATIENT.id ? PATIENT : null,
       nowProvider: () => new Date(`${today}T16:00:00.000Z`),
@@ -199,6 +312,19 @@ describe("FinanceDashboardPage — testes comportamentais DOM", () => {
     mocks.cancelTransaction.mockImplementation((actor, id, input) =>
       repo.cancelTransaction(actor, id, input),
     );
+    mocks.listCashClosings.mockImplementation((actor) => repo.listCashClosings(actor));
+    mocks.createCashClosing.mockImplementation((actor, input) =>
+      repo.createCashClosing(actor, input),
+    );
+    mocks.getCommissionSummary.mockImplementation((actor, filters) =>
+      repo.getCommissionSummary(actor, filters),
+    );
+    mocks.payoutCommission.mockImplementation((actor, input) =>
+      repo.payoutCommission(actor, input),
+    );
+    mocks.listClinicPlans.mockImplementation((actor) => repo.listClinicPlans(actor));
+    mocks.listDiscountAuditPlans.mockImplementation((actor) => repo.listDiscountAuditPlans(actor));
+    mocks.getFinancePolicy.mockImplementation((actor) => repo.getFinancePolicy(actor));
   });
 
   it("não inclui pendente no caixa, filtra atrasados, exige confirmação PIX na baixa e lança despesa manual", async () => {
@@ -300,5 +426,93 @@ describe("FinanceDashboardPage — testes comportamentais DOM", () => {
     await user.click(screen.getByRole("tab", { name: /Cancelados \/ Auditoria/i }));
     expect(await screen.findByText("Parcela substituída por novo acordo")).toBeInTheDocument();
     expect(screen.getByText("Parcela 1/2 — Restauração")).toBeInTheDocument();
+  });
+
+  it("exibe Painel BI & Auditoria de Descontos, exporta CSV e registra Fechamento de Caixa com divergência", async () => {
+    const user = userEvent.setup();
+    const createObjectURLSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:csv-test");
+    const revokeObjectURLSpy = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const anchorClickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+
+    renderFinancePage();
+
+    // Recepção não vê aba de comissões
+    expect(await screen.findByText("Parcela 1/2 — Restauração")).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /Comissões/i })).not.toBeInTheDocument();
+
+    // Exportar CSV em Contas a Receber
+    await user.click(screen.getByRole("button", { name: /Exportar CSV/i }));
+    expect(createObjectURLSpy).toHaveBeenCalledTimes(1);
+    expect(anchorClickSpy).toHaveBeenCalledTimes(1);
+
+    // Painel BI & Auditoria
+    await user.click(screen.getByRole("tab", { name: /Painel BI & Auditoria/i }));
+    const biRegion = await screen.findByRole("region", { name: "Indicadores gerenciais BI" });
+    expect(within(biRegion).getByText("50%")).toBeInTheDocument();
+    expect(within(biRegion).getByText("1 acima do teto")).toBeInTheDocument();
+    expect(screen.getByText("Desconto fidelidade autorizado")).toBeInTheDocument();
+    expect(screen.getByText("Acima do teto")).toBeInTheDocument();
+
+    // Fechamento de Caixa: exige justificativa quando houver divergência (esperado R$ 150,00 vs conferido R$ 0,00)
+    await user.click(screen.getByRole("tab", { name: /Fechamento de Caixa/i }));
+    await user.click(await screen.findByRole("button", { name: /Registrar fechamento de caixa/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Justificativa obrigatória/i);
+
+    const cashInput = screen.getByLabelText("Conferido Dinheiro");
+    await user.clear(cashInput);
+    await user.type(cashInput, "145,00");
+    await user.type(
+      screen.getByLabelText(/Justificativa/i),
+      "Troco retirado para despesa de motoboy",
+    );
+    await user.click(screen.getByRole("button", { name: /Registrar fechamento de caixa/i }));
+
+    expect(await screen.findByText("Troco retirado para despesa de motoboy")).toBeInTheDocument();
+
+    createObjectURLSpy.mockRestore();
+    revokeObjectURLSpy.mockRestore();
+    anchorClickSpy.mockRestore();
+  });
+
+  it("permite ao Gestor registrar repasse de comissão no caixa e restringe Dentista às próprias comissões", async () => {
+    mocks.getSession.mockResolvedValue({ user: GESTOR, clinic: CLINIC, mode: "demo" });
+    const user = userEvent.setup();
+    renderFinancePage();
+
+    await user.click(await screen.findByRole("tab", { name: /Comissões/i }));
+    expect(await screen.findByText("Dra. Camila Rocha")).toBeInTheDocument();
+    expect(screen.getByText("Dr. Lucas Mendes")).toBeInTheDocument();
+
+    // Gestor registra repasse para Dra. Camila Rocha
+    await user.click(
+      screen.getByRole("button", { name: "Registrar repasse para Dra. Camila Rocha" }),
+    );
+    const payoutDialog = await screen.findByRole("dialog", {
+      name: "Registrar repasse de comissão",
+    });
+    await user.click(within(payoutDialog).getByRole("button", { name: "Confirmar repasse" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    // Repasse aparece imediatamente no Fluxo de Caixa como saída paga na categoria Folha / Repasse
+    await user.click(screen.getByRole("tab", { name: /Fluxo de caixa/i }));
+    expect(
+      await screen.findByText(/Repasse de comissão — Dra\. Camila Rocha/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Folha \/ Repasse/i)).toBeInTheDocument();
+  });
+
+  it("exibe apenas Minhas Comissões sem ação de repasse para sessão exclusivamente Dentista", async () => {
+    mocks.getSession.mockResolvedValue({ user: DENTIST_1, clinic: CLINIC, mode: "demo" });
+    renderFinancePage();
+
+    expect(await screen.findByRole("heading", { name: "Minhas Comissões" })).toBeInTheDocument();
+    expect(await screen.findByText("Dra. Camila Rocha")).toBeInTheDocument();
+    expect(screen.queryByText("Dr. Lucas Mendes")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Registrar repasse/i })).not.toBeInTheDocument();
   });
 });

@@ -23,8 +23,13 @@ import {
 } from "@/features/settings/hooks/use-settings";
 import {
   chairInputSchema,
+  formatBpsToPercent,
+  formatBpsToPercentInput,
+  parsePercentToBps,
   userWriteInputSchema,
 } from "@/features/settings/schemas/settings.schema";
+import { ProcedureCatalogTab } from "@/features/settings/components/ProcedureCatalogTab";
+import { FinancePolicyTab } from "@/features/settings/components/FinancePolicyTab";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -45,6 +50,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const AVAILABLE_ROLES: readonly UserRole[] = ["dentista", "recepcionista", "gestor"];
 
@@ -82,6 +88,7 @@ export function SettingsPage() {
   const [userEmail, setUserEmail] = useState("");
   const [userRoles, setUserRoles] = useState<UserRole[]>(["recepcionista"]);
   const [userCro, setUserCro] = useState("");
+  const [userCommissionPercent, setUserCommissionPercent] = useState("0");
   const [userActive, setUserActive] = useState(true);
   const [userFormError, setUserFormError] = useState<string | null>(null);
 
@@ -177,6 +184,7 @@ export function SettingsPage() {
     setUserEmail("");
     setUserRoles(["recepcionista"]);
     setUserCro("");
+    setUserCommissionPercent("0");
     setUserActive(true);
     setUserFormError(null);
     setUserDialogOpen(true);
@@ -188,6 +196,7 @@ export function SettingsPage() {
     setUserEmail(member.email);
     setUserRoles([...member.roles]);
     setUserCro(member.cro ?? "");
+    setUserCommissionPercent(formatBpsToPercentInput(member.commission_rate_bps ?? 0));
     setUserActive(member.active);
     setUserFormError(null);
     setUserDialogOpen(true);
@@ -206,11 +215,25 @@ export function SettingsPage() {
     event.preventDefault();
     setUserFormError(null);
 
+    const isDentist = userRoles.includes("dentista");
+    let commissionRateBps = 0;
+    if (isDentist) {
+      const parsedBps = parsePercentToBps(userCommissionPercent.trim() || "0");
+      if (parsedBps === null) {
+        setUserFormError(
+          "Informe um percentual de comissão válido entre 0% e 100% (ex.: 40 ou 35,5).",
+        );
+        return;
+      }
+      commissionRateBps = parsedBps;
+    }
+
     const input = {
       full_name: userFullName,
       email: userEmail,
       roles: userRoles,
-      cro: userRoles.includes("dentista") ? userCro : undefined,
+      cro: isDentist ? userCro : undefined,
+      commission_rate_bps: commissionRateBps,
       active: userActive,
     };
 
@@ -243,6 +266,7 @@ export function SettingsPage() {
           email: member.email,
           roles: member.roles,
           cro: member.cro,
+          commission_rate_bps: member.commission_rate_bps ?? 0,
           active: !member.active,
         },
       });
@@ -270,200 +294,223 @@ export function SettingsPage() {
         </div>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
-            <div>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Armchair className="h-5 w-5 text-primary" />
-                Cadeiras Odontológicas
-              </CardTitle>
-              <CardDescription>
-                Operação v1: entre {MIN_ACTIVE_CHAIRS_V1} e {MAX_ACTIVE_CHAIRS_V1} cadeiras ativas (
-                {activeChairsCount}/{MAX_ACTIVE_CHAIRS_V1} ativas no momento). Sem exclusão física.
-              </CardDescription>
-            </div>
-            <Button type="button" size="sm" onClick={openNewChairDialog}>
-              <Plus className="mr-1.5 h-4 w-4" />
-              Nova cadeira
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {chairErrorBanner ? (
-              <div
-                role="alert"
-                className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
-              >
-                {chairErrorBanner}
-              </div>
-            ) : null}
+      <Tabs defaultValue="team-chairs" className="space-y-6">
+        <TabsList className="flex flex-wrap">
+          <TabsTrigger value="team-chairs">Cadeiras &amp; Equipe</TabsTrigger>
+          <TabsTrigger value="catalog">Catálogo de Procedimentos</TabsTrigger>
+          <TabsTrigger value="finance-policy">Política Financeira &amp; Taxas</TabsTrigger>
+        </TabsList>
 
-            {chairsQuery.isLoading ? (
-              <p className="text-sm text-slate-500">Carregando cadeiras...</p>
-            ) : chairs.length === 0 ? (
-              <p className="text-sm text-slate-500">Nenhuma cadeira cadastrada.</p>
-            ) : (
-              <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
-                {chairs.map((chair) => (
-                  <li
-                    key={chair.id}
-                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+        <TabsContent value="team-chairs" className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card>
+              <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
+                <div>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <Armchair className="h-5 w-5 text-primary" />
+                    Cadeiras Odontológicas
+                  </CardTitle>
+                  <CardDescription>
+                    Operação v1: entre {MIN_ACTIVE_CHAIRS_V1} e {MAX_ACTIVE_CHAIRS_V1} cadeiras
+                    ativas ({activeChairsCount}/{MAX_ACTIVE_CHAIRS_V1} ativas no momento). Sem
+                    exclusão física.
+                  </CardDescription>
+                </div>
+                <Button type="button" size="sm" onClick={openNewChairDialog}>
+                  <Plus className="mr-1.5 h-4 w-4" />
+                  Nova cadeira
+                </Button>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {chairErrorBanner ? (
+                  <div
+                    role="alert"
+                    className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
                   >
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="font-medium text-slate-900">{chair.name}</span>
-                        <StatusPill status={chair.active ? "ativo" : "inativo"} />
-                      </div>
-                      <p className="flex items-center gap-1 text-xs text-slate-600">
-                        <Sparkles className="h-3.5 w-3.5 text-sky-600" aria-hidden="true" />
-                        <span>
-                          Higienização:{" "}
-                          {chair.turnover_minutes && chair.turnover_minutes > 0
-                            ? `${chair.turnover_minutes} min`
-                            : "0 min (sem intervalo)"}
-                        </span>
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        aria-label={`Editar ${chair.name}`}
-                        onClick={() => openEditChairDialog(chair)}
-                      >
-                        <Edit2 className="mr-1 h-3.5 w-3.5" />
-                        Editar
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        aria-label={`${chair.active ? "Desativar" : "Reativar"} ${chair.name}`}
-                        disabled={updateChair.isPending}
-                        onClick={() => void handleToggleChairActive(chair)}
-                      >
-                        {chair.active ? "Desativar" : "Reativar"}
-                      </Button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
+                    {chairErrorBanner}
+                  </div>
+                ) : null}
 
-        <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
-            <div>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Users className="h-5 w-5 text-primary" />
-                Equipe e Perfis de Acesso
-              </CardTitle>
-              <CardDescription>
-                Dentistas ativos exigem CRO válido. Mantenha ao menos um Gestor ativo na clínica.
-              </CardDescription>
-            </div>
-            <Button type="button" size="sm" onClick={openNewUserDialog}>
-              <Plus className="mr-1.5 h-4 w-4" />
-              Novo membro
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {userErrorBanner ? (
-              <div
-                role="alert"
-                className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
-              >
-                {userErrorBanner}
-              </div>
-            ) : null}
-
-            {usersQuery.isLoading ? (
-              <p className="text-sm text-slate-500">Carregando equipe...</p>
-            ) : users.length === 0 ? (
-              <p className="text-sm text-slate-500">Nenhum membro cadastrado.</p>
-            ) : (
-              <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
-                {users.map((member) => (
-                  <li
-                    key={member.id}
-                    className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-slate-900">{member.full_name}</span>
-                        <StatusPill status={member.active ? "ativo" : "inativo"} />
-                      </div>
-                      <p className="text-xs text-slate-600">
-                        {member.email}
-                        {member.cro ? ` · ${member.cro}` : ""}
-                      </p>
-                      <div className="flex flex-wrap gap-1.5 pt-0.5">
-                        {member.roles.map((role) => (
-                          <span
-                            key={role}
-                            className="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
+                {chairsQuery.isLoading ? (
+                  <p className="text-sm text-slate-500">Carregando cadeiras...</p>
+                ) : chairs.length === 0 ? (
+                  <p className="text-sm text-slate-500">Nenhuma cadeira cadastrada.</p>
+                ) : (
+                  <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+                    {chairs.map((chair) => (
+                      <li
+                        key={chair.id}
+                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <span className="font-medium text-slate-900">{chair.name}</span>
+                            <StatusPill status={chair.active ? "ativo" : "inativo"} />
+                          </div>
+                          <p className="flex items-center gap-1 text-xs text-slate-600">
+                            <Sparkles className="h-3.5 w-3.5 text-sky-600" aria-hidden="true" />
+                            <span>
+                              Higienização:{" "}
+                              {chair.turnover_minutes && chair.turnover_minutes > 0
+                                ? `${chair.turnover_minutes} min`
+                                : "0 min (sem intervalo)"}
+                            </span>
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-label={`Editar ${chair.name}`}
+                            onClick={() => openEditChairDialog(chair)}
                           >
-                            {ROLE_LABELS[role]}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
+                            <Edit2 className="mr-1 h-3.5 w-3.5" />
+                            Editar
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-label={`${chair.active ? "Desativar" : "Reativar"} ${chair.name}`}
+                            disabled={updateChair.isPending}
+                            onClick={() => void handleToggleChairActive(chair)}
+                          >
+                            {chair.active ? "Desativar" : "Reativar"}
+                          </Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
 
-                    <div className="flex items-center gap-2 self-start sm:self-center">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        aria-label={`Editar ${member.full_name}`}
-                        onClick={() => openEditUserDialog(member)}
+            <Card>
+              <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
+                <div>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <Users className="h-5 w-5 text-primary" />
+                    Equipe e Perfis de Acesso
+                  </CardTitle>
+                  <CardDescription>
+                    Dentistas ativos exigem CRO válido. Mantenha ao menos um Gestor ativo na
+                    clínica.
+                  </CardDescription>
+                </div>
+                <Button type="button" size="sm" onClick={openNewUserDialog}>
+                  <Plus className="mr-1.5 h-4 w-4" />
+                  Novo membro
+                </Button>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {userErrorBanner ? (
+                  <div
+                    role="alert"
+                    className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+                  >
+                    {userErrorBanner}
+                  </div>
+                ) : null}
+
+                {usersQuery.isLoading ? (
+                  <p className="text-sm text-slate-500">Carregando equipe...</p>
+                ) : users.length === 0 ? (
+                  <p className="text-sm text-slate-500">Nenhum membro cadastrado.</p>
+                ) : (
+                  <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+                    {users.map((member) => (
+                      <li
+                        key={member.id}
+                        className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
                       >
-                        <Edit2 className="mr-1 h-3.5 w-3.5" />
-                        Editar
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        aria-label={`${member.active ? "Desativar" : "Reativar"} ${member.full_name}`}
-                        disabled={updateUser.isPending}
-                        onClick={() => void handleToggleUserActive(member)}
-                      >
-                        {member.active ? "Desativar" : "Reativar"}
-                      </Button>
-                    </div>
-                  </li>
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium text-slate-900">{member.full_name}</span>
+                            <StatusPill status={member.active ? "ativo" : "inativo"} />
+                          </div>
+                          <p className="text-xs text-slate-600">
+                            {member.email}
+                            {member.cro ? ` · ${member.cro}` : ""}
+                            {member.roles.includes("dentista")
+                              ? ` · Comissão: ${formatBpsToPercent(member.commission_rate_bps ?? 0)}`
+                              : ""}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5 pt-0.5">
+                            {member.roles.map((role) => (
+                              <span
+                                key={role}
+                                className="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
+                              >
+                                {ROLE_LABELS[role]}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 self-start sm:self-center">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-label={`Editar ${member.full_name}`}
+                            onClick={() => openEditUserDialog(member)}
+                          >
+                            <Edit2 className="mr-1 h-3.5 w-3.5" />
+                            Editar
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-label={`${member.active ? "Desativar" : "Reativar"} ${member.full_name}`}
+                            disabled={updateUser.isPending}
+                            onClick={() => void handleToggleUserActive(member)}
+                          >
+                            {member.active ? "Desativar" : "Reativar"}
+                          </Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card className="border-amber-200 bg-amber-50/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base text-amber-950">
+                <AlertTriangle className="h-4 w-4" />
+                Ambiente de Demonstração — Bloqueadores para Produção
+              </CardTitle>
+              <CardDescription className="text-amber-900">
+                Status para go-live:{" "}
+                <strong>
+                  {IS_PRODUCTION_BACKEND_READY
+                    ? "Pronto"
+                    : "DEMO (bloqueado para implantação em produção)"}
+                </strong>
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-amber-950">
+                {PRODUCTION_GO_LIVE_BLOCKERS.map((blocker) => (
+                  <li key={blocker}>{blocker}</li>
                 ))}
               </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-      <Card className="border-amber-200 bg-amber-50/50">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base text-amber-950">
-            <AlertTriangle className="h-4 w-4" />
-            Ambiente de Demonstração — Bloqueadores para Produção
-          </CardTitle>
-          <CardDescription className="text-amber-900">
-            Status para go-live:{" "}
-            <strong>
-              {IS_PRODUCTION_BACKEND_READY
-                ? "Pronto"
-                : "DEMO (bloqueado para implantação em produção)"}
-            </strong>
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-amber-950">
-            {PRODUCTION_GO_LIVE_BLOCKERS.map((blocker) => (
-              <li key={blocker}>{blocker}</li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
+        <TabsContent value="catalog">
+          <ProcedureCatalogTab />
+        </TabsContent>
+
+        <TabsContent value="finance-policy">
+          <FinancePolicyTab />
+        </TabsContent>
+      </Tabs>
 
       <Dialog open={chairDialogOpen} onOpenChange={setChairDialogOpen}>
         <DialogContent>
@@ -603,14 +650,27 @@ export function SettingsPage() {
             </fieldset>
 
             {showCroField ? (
-              <div className="space-y-1.5">
-                <Label htmlFor="user-cro">CRO</Label>
-                <Input
-                  id="user-cro"
-                  value={userCro}
-                  onChange={(event) => setUserCro(event.target.value)}
-                  placeholder="Ex.: CRO-PA 4120"
-                />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="user-cro">CRO</Label>
+                  <Input
+                    id="user-cro"
+                    value={userCro}
+                    onChange={(event) => setUserCro(event.target.value)}
+                    placeholder="Ex.: CRO-PA 4120"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="user-commission-pct">Comissão padrão (%)</Label>
+                  <Input
+                    id="user-commission-pct"
+                    inputMode="decimal"
+                    value={userCommissionPercent}
+                    onChange={(event) => setUserCommissionPercent(event.target.value)}
+                    placeholder="Ex.: 40"
+                  />
+                </div>
               </div>
             ) : null}
 

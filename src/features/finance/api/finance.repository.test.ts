@@ -1,11 +1,20 @@
 import { describe, expect, it } from "vitest";
-import type { Patient, Transaction, User } from "@/shared/types/domain";
+import type {
+  Patient,
+  Transaction,
+  TreatmentItem,
+  TreatmentPlan,
+  User,
+} from "@/shared/types/domain";
 import {
   ForbiddenError,
   NotFoundError,
   REPOSITORY_MODE,
   ValidationError,
 } from "@/shared/api/client";
+import { createDemoClinicConfigStore } from "@/shared/api/demo-clinic-config-store";
+import { createDemoDirectoryStore } from "@/shared/api/demo-directory-store";
+import { createDemoPlansStore } from "@/shared/api/demo-plans-store";
 import { createDemoTransactionsStore } from "@/shared/api/demo-transactions-store";
 import { toCents } from "@/shared/lib/money";
 import {
@@ -294,5 +303,253 @@ describe("InMemoryFinanceRepository (baixa obrigatória, cancelamento auditável
     );
     expect(linked.patient_id).toBe(PATIENT_A.id);
     expect(linked.treatment_item_id).toBe("item-1");
+  });
+
+  it("registra fechamento de caixa imutável exigindo justificativa em divergência e aplicando RBAC/tenant", async () => {
+    const paidTodayPix: Transaction = {
+      id: "tx-paid-pix",
+      clinic_id: "clinic-a",
+      created_by: "rec-1",
+      kind: "receita",
+      status: "pago",
+      description: "Consulta PIX",
+      category: "Consulta avulsa",
+      amount_cents: toCents(20000),
+      due_date: "2026-11-22",
+      paid_at: "2026-11-22T15:00:00.000Z",
+      payment_method: "pix",
+      created_at: "2026-11-22T15:00:00.000Z",
+      updated_at: "2026-11-22T15:00:00.000Z",
+    };
+
+    const { repo } = makeRepo([paidTodayPix, SEED_PENDING]);
+
+    // Inicia vazio []
+    expect(await repo.listCashClosings({ user: RECEPTIONIST })).toEqual([]);
+
+    // Dentista bloqueado
+    await expect(repo.listCashClosings({ user: DENTIST })).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(
+      repo.createCashClosing(
+        { user: DENTIST },
+        {
+          closing_date: "2026-11-22",
+          shift: "integral",
+          counted_by_method_cents: { pix: 20000, cartao: 0, dinheiro: 0 },
+        },
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+
+    // Divergência SEM justificativa -> ValidationError
+    await expect(
+      repo.createCashClosing(
+        { user: RECEPTIONIST },
+        {
+          closing_date: "2026-11-22",
+          shift: "manha",
+          counted_by_method_cents: { pix: 19000, cartao: 0, dinheiro: 0 },
+        },
+      ),
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    // Sem divergência -> dispensa justificativa
+    const exactClosing = await repo.createCashClosing(
+      { user: RECEPTIONIST },
+      {
+        closing_date: "2026-11-22",
+        shift: "manha",
+        counted_by_method_cents: { pix: 20000, cartao: 0, dinheiro: 0 },
+      },
+    );
+    expect(exactClosing.expected_total_cents).toBe(20000);
+    expect(exactClosing.counted_total_cents).toBe(20000);
+    expect(exactClosing.discrepancy_cents).toBe(0);
+
+    // Com divergência e justificativa válida -> aceita e registra sinal correto
+    const discrepantClosing = await repo.createCashClosing(
+      { user: GESTOR },
+      {
+        closing_date: "2026-11-22",
+        shift: "tarde",
+        counted_by_method_cents: { pix: 19500, cartao: 0, dinheiro: 0 },
+        justification: "Diferença de R$ 5,00 em conferência bancária",
+      },
+    );
+    expect(discrepantClosing.discrepancy_cents).toBe(-500);
+    expect(discrepantClosing.justification).toBe("Diferença de R$ 5,00 em conferência bancária");
+
+    expect(await repo.listCashClosings({ user: GESTOR })).toHaveLength(2);
+    expect(await repo.listCashClosings({ user: OTHER_CLINIC_GESTOR })).toEqual([]);
+  });
+
+  it("aplica RBAC em comissões (dentista vê próprias, recepção bloqueada, gestor paga repasse) e audita descontos", async () => {
+    const dentist1: User = { ...DENTIST, commission_rate_bps: 4000 };
+    const dentist2: User = {
+      ...DENTIST,
+      id: "dent-2",
+      auth_id: "auth-d2",
+      full_name: "Dr. Lucas",
+      email: "lucas@a.demo",
+      cro: "CRO-PA 5388",
+      commission_rate_bps: 3000,
+    };
+
+    const plan1: TreatmentPlan = {
+      id: "plan-c1",
+      clinic_id: "clinic-a",
+      patient_id: PATIENT_A.id,
+      dentist_id: dentist1.id,
+      created_by: dentist1.id,
+      status: "aprovado",
+      subtotal_cents: toCents(100000),
+      discount_cents: toCents(15000),
+      discount_reason: "Desconto família",
+      total_cents: toCents(85000),
+      created_at: "2026-11-10T10:00:00.000Z",
+      updated_at: "2026-11-10T10:00:00.000Z",
+    };
+
+    const plan2: TreatmentPlan = {
+      id: "plan-c2",
+      clinic_id: "clinic-a",
+      patient_id: PATIENT_A.id,
+      dentist_id: dentist2.id,
+      created_by: dentist2.id,
+      status: "aprovado",
+      subtotal_cents: toCents(50000),
+      discount_cents: toCents(0),
+      total_cents: toCents(50000),
+      created_at: "2026-11-11T10:00:00.000Z",
+      updated_at: "2026-11-11T10:00:00.000Z",
+    };
+
+    const items: TreatmentItem[] = [
+      {
+        id: "it-1",
+        clinic_id: "clinic-a",
+        treatment_plan_id: plan1.id,
+        procedure_code: "PROT-COR",
+        procedure_name: "Coroa",
+        faces: [],
+        quantity: 1,
+        unit_price_cents: toCents(100000),
+        unit_cost_cents: toCents(20000),
+        status: "planejado",
+        created_at: "2026-11-10T10:00:00.000Z",
+      },
+    ];
+
+    const paidPlan1: Transaction = {
+      id: "tx-p1",
+      clinic_id: "clinic-a",
+      patient_id: PATIENT_A.id,
+      treatment_plan_id: plan1.id,
+      created_by: "rec-1",
+      kind: "receita",
+      status: "pago",
+      description: "Parcela única Plano 1",
+      category: "Tratamento odontológico",
+      amount_cents: toCents(85000),
+      due_date: "2026-11-22",
+      paid_at: "2026-11-22T14:00:00.000Z",
+      payment_method: "cartao", // MDR 3,5% = 2975
+      created_at: "2026-11-10T10:00:00.000Z",
+      updated_at: "2026-11-22T14:00:00.000Z",
+    };
+
+    const paidPlan2: Transaction = {
+      id: "tx-p2",
+      clinic_id: "clinic-a",
+      patient_id: PATIENT_A.id,
+      treatment_plan_id: plan2.id,
+      created_by: "rec-1",
+      kind: "receita",
+      status: "pago",
+      description: "Parcela única Plano 2",
+      category: "Tratamento odontológico",
+      amount_cents: toCents(50000),
+      due_date: "2026-11-22",
+      paid_at: "2026-11-22T14:30:00.000Z",
+      payment_method: "pix", // MDR 0%
+      created_at: "2026-11-11T10:00:00.000Z",
+      updated_at: "2026-11-22T14:30:00.000Z",
+    };
+
+    const txStore = createDemoTransactionsStore([paidPlan1, paidPlan2]);
+    const plansStore = createDemoPlansStore([plan1, plan2], items);
+    const dirStore = createDemoDirectoryStore([GESTOR, RECEPTIONIST, dentist1, dentist2], []);
+    const configStore = createDemoClinicConfigStore();
+
+    const repo = createInMemoryFinanceRepository({
+      transactionsStore: txStore,
+      plansStore,
+      directoryStore: dirStore,
+      clinicConfigStore: configStore,
+      nowProvider: () => new Date("2026-11-22T16:00:00.000Z"),
+    });
+
+    // Recepção bloqueada de ver comissões
+    await expect(repo.getCommissionSummary({ user: RECEPTIONIST })).rejects.toBeInstanceOf(
+      ForbiddenError,
+    );
+
+    // Dentista vê APENAS a si mesmo (scope: "own")
+    const ownSummary = await repo.getCommissionSummary({ user: dentist1 });
+    expect(ownSummary.scope).toBe("own");
+    expect(ownSummary.rows).toHaveLength(1);
+    expect(ownSummary.rows[0]?.dentistId).toBe(dentist1.id);
+    // 85000 - 2975 (MDR 3.5%) - 20000 (lab) = 62025 -> 40% = 24810
+    expect(ownSummary.rows[0]?.commissionCents).toBe(24810);
+
+    // Gestor vê TODOS os dentistas (scope: "all")
+    const gestorSummary = await repo.getCommissionSummary({ user: GESTOR });
+    expect(gestorSummary.scope).toBe("all");
+    expect(gestorSummary.rows).toHaveLength(2);
+    expect(gestorSummary.totalCommissionCents).toBe(24810 + 15000);
+
+    // Apenas Gestor pode pagar repasse
+    await expect(
+      repo.payoutCommission(
+        { user: dentist1 },
+        {
+          dentist_id: dentist1.id,
+          amount_cents: 24810,
+          payment_method: "pix",
+          reference_date: "2026-11-22",
+        },
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(
+      repo.payoutCommission(
+        { user: RECEPTIONIST },
+        {
+          dentist_id: dentist1.id,
+          amount_cents: 24810,
+          payment_method: "pix",
+          reference_date: "2026-11-22",
+        },
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+
+    const payoutTx = await repo.payoutCommission(
+      { user: GESTOR },
+      {
+        dentist_id: dentist1.id,
+        amount_cents: 24810,
+        payment_method: "pix",
+        reference_date: "2026-11-22",
+        notes: "Nov/2026",
+      },
+    );
+    expect(payoutTx.kind).toBe("despesa");
+    expect(payoutTx.status).toBe("pago");
+    expect(payoutTx.category).toBe("Folha / Repasse");
+    expect(payoutTx.amount_cents).toBe(24810);
+    expect(txStore.findById("clinic-a", payoutTx.id)).not.toBeNull();
+
+    // Auditoria de descontos retorna apenas planos com discount_cents > 0 da clínica
+    const auditPlans = await repo.listDiscountAuditPlans({ user: GESTOR });
+    expect(auditPlans.map((p) => p.id)).toEqual([plan1.id]);
+    expect(await repo.listDiscountAuditPlans({ user: OTHER_CLINIC_GESTOR })).toEqual([]);
   });
 });

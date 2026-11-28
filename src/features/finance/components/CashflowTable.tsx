@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowDownCircle, ArrowUpCircle, Ban, Receipt, Search } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, Ban, Download, Receipt, Search } from "lucide-react";
 import type {
   ID,
   Patient,
@@ -7,12 +7,19 @@ import type {
   Transaction,
   TransactionKind,
 } from "@/shared/types/domain";
-import { CLINIC_TIMEZONE, formatISODateTimeBR, formatLocalDateBR } from "@/shared/lib/date";
+import {
+  CLINIC_TIMEZONE,
+  formatISODateTimeBR,
+  formatLocalDateBR,
+  getTodayLocalDate,
+} from "@/shared/lib/date";
 import { formatCentsToBRL, formatSignedCentsToBRL } from "@/shared/lib/money";
 import {
   PAYMENT_METHOD_LABELS,
   TRANSACTION_KIND_LABELS,
+  buildCashflowCsv,
   computeCashflowSummary,
+  downloadCsvFile,
   selectRealizedCashflow,
 } from "@/features/finance/lib/finance-rules";
 import { EmptyState } from "@/shared/components/EmptyState";
@@ -160,8 +167,8 @@ export function CashflowTable({ transactions, patients, canCancel, onCancel }: C
         </div>
       </div>
 
-      {hasFilters && (
-        <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {hasFilters && (
           <Button
             type="button"
             variant="ghost"
@@ -176,8 +183,21 @@ export function CashflowTable({ transactions, patients, canCancel, onCancel }: C
           >
             Limpar filtros
           </Button>
-        </div>
-      )}
+        )}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={realized.length === 0}
+          onClick={() => {
+            const csv = buildCashflowCsv(realized, patientNamesById, CLINIC_TIMEZONE);
+            downloadCsvFile(`fluxo-de-caixa-${getTodayLocalDate()}.csv`, csv);
+          }}
+        >
+          <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+          Exportar CSV
+        </Button>
+      </div>
 
       {realized.length === 0 ? (
         <EmptyState

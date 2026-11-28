@@ -5,6 +5,7 @@ export type ID = string;
 export type ISODateTime = string;
 export type LocalDate = string; // YYYY-MM-DD, sem timezone
 export type Cents = number & { readonly __brand: "Cents" }; // safe integer >= 0
+export type BasisPoints = number; // inteiro seguro 0..10000 (10000 = 100%, 250 = 2,5%)
 
 export interface Entity {
   id: ID;
@@ -37,6 +38,7 @@ export interface User extends MutableEntity {
   email: string;
   roles: UserRole[];
   cro?: string; // obrigatório se roles contém dentista
+  commission_rate_bps?: BasisPoints; // comissão padrão do dentista em basis points (0..10000)
   active: boolean;
 }
 
@@ -179,9 +181,13 @@ export interface TreatmentPlan extends MutableEntity {
   patient_id: ID;
   dentist_id: ID;
   created_by: ID;
+  title?: string; // rótulo opcional p/ orçamento comparativo (ex.: Opção A — Resina)
+  comparison_group_id?: ID; // agrupa opções alternativas lado a lado
+  parent_plan_id?: ID; // referência opcional quando derivado de aprovação parcial/revisão
   status: TreatmentPlanStatus;
   subtotal_cents: Cents;
   discount_cents: Cents;
+  discount_reason?: string; // obrigatório quando desconto excede teto auditável da clínica
   total_cents: Cents;
   valid_until?: LocalDate;
   approved_by?: ID;
@@ -198,18 +204,51 @@ export interface TreatmentItem extends Entity {
   faces: ToothFace[]; // [] para procedimento sem face
   quantity: number;
   unit_price_cents: Cents;
+  unit_cost_cents?: Cents; // snapshot do custo operacional/lab para margem e comissão
+  triggers_prosthesis_lab?: boolean;
   status: TreatmentItemStatus;
   completed_at?: ISODateTime;
 }
 
 export interface ProcedureDefinition {
-  // catálogo local; item guarda snapshot
+  // catálogo da clínica; item do plano guarda snapshot imutável
+  id?: ID;
+  clinic_id?: ID;
   code: string;
   name: string;
+  specialty?: string;
   default_price_cents: Cents;
+  cost_cents?: Cents;
   default_duration_min: number;
   requires_tooth: boolean;
   requires_faces: boolean;
+  triggers_prosthesis_lab?: boolean;
+  active?: boolean;
+}
+
+export type PatientDocumentType = "receituario" | "atestado" | "tcle" | "contrato";
+
+export interface PrescriptionLineItem {
+  medication: string;
+  dosage: string;
+  duration?: string;
+  instructions?: string;
+}
+
+export interface PatientDocument extends Entity {
+  patient_id: ID;
+  author_id: ID;
+  treatment_plan_id?: ID;
+  type: PatientDocumentType;
+  title: string;
+  body: string;
+  metadata?: {
+    prescription_items?: PrescriptionLineItem[];
+    certificate_days?: number;
+    certificate_period?: string;
+    cid_code?: string;
+    cid_authorized?: boolean;
+  };
 }
 
 export type TransactionKind = "receita" | "despesa";
@@ -233,4 +272,49 @@ export interface Transaction extends MutableEntity {
   installment_count?: number;
   cancelled_at?: ISODateTime;
   cancel_reason?: string;
+}
+
+export interface ClinicFinancePolicy {
+  clinic_id: ID;
+  discount_audit_threshold_bps: BasisPoints; // ex.: 1000 = 10%
+  mdr_bps_by_method: Record<PaymentMethod, BasisPoints>; // ex.: cartao = 350 (3,5%)
+  updated_at: ISODateTime;
+}
+
+export type CashShift = "manha" | "tarde" | "integral";
+
+export interface CashClosing extends Entity {
+  closed_by: ID;
+  closing_date: LocalDate;
+  shift: CashShift;
+  expected_by_method_cents: Record<PaymentMethod, Cents>;
+  counted_by_method_cents: Record<PaymentMethod, Cents>;
+  expected_total_cents: Cents;
+  counted_total_cents: Cents;
+  discrepancy_cents: number; // counted - expected (inteiro com sinal)
+  justification?: string; // obrigatório quando discrepancy_cents !== 0
+}
+
+export type ProsthesisOrderStatus =
+  "solicitacao" | "enviado_laboratorio" | "retornado_clinica" | "instalado";
+
+export interface ProsthesisOrder extends MutableEntity {
+  created_by: ID;
+  patient_id: ID;
+  dentist_id: ID;
+  treatment_plan_id?: ID;
+  treatment_item_id?: ID;
+  tooth_fdi?: ToothFDI;
+  procedure_name: string;
+  prosthesis_type: string;
+  laboratory_name: string;
+  shade?: string;
+  cost_cents?: Cents;
+  due_date?: LocalDate;
+  status: ProsthesisOrderStatus;
+  notes?: string;
+  sent_at?: ISODateTime;
+  returned_at?: ISODateTime;
+  installed_at?: ISODateTime;
+  active: boolean;
 }

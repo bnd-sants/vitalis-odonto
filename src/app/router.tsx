@@ -18,7 +18,10 @@ import {
   TreatmentPlanDetailPage,
   TreatmentPlanListPage,
 } from "@/features/treatment-plans";
+import { DocumentPrintView, PatientDocumentsPage } from "@/features/documents";
 import { FinanceDashboardPage } from "@/features/finance";
+import { ProsthesisLabPage } from "@/features/prosthesis";
+import { OpportunitiesPage } from "@/features/opportunities";
 import { SettingsPage } from "@/features/settings";
 
 export const appRouter = createBrowserRouter([
@@ -33,6 +36,18 @@ export const appRouter = createBrowserRouter([
         <RequirePermission permission="plans:read">
           <PrintLayout>
             <BudgetPrintView />
+          </PrintLayout>
+        </RequirePermission>
+      </RequireAuth>
+    ),
+  },
+  {
+    path: "/documentos/:documentId/imprimir",
+    element: (
+      <RequireAuth>
+        <RequirePermission permission="documents:read">
+          <PrintLayout>
+            <DocumentPrintView />
           </PrintLayout>
         </RequirePermission>
       </RequireAuth>
@@ -130,13 +145,37 @@ export const appRouter = createBrowserRouter([
               </RequirePermission>
             ),
           },
+          {
+            path: "documentos",
+            element: (
+              <RequirePermission permission="documents:read">
+                <PatientDocumentsPage />
+              </RequirePermission>
+            ),
+          },
         ],
       },
       {
         path: "financeiro",
         element: (
-          <RequirePermission permission="finance:access">
+          <RequirePermission anyPermission={["finance:access", "finance:commissions_own"]}>
             <FinanceDashboardPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "protese",
+        element: (
+          <RequirePermission permission="prosthesis:access">
+            <ProsthesisLabPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "oportunidades",
+        element: (
+          <RequirePermission permission="opportunities:access">
+            <OpportunitiesPage />
           </RequirePermission>
         ),
       },

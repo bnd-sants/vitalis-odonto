@@ -4,6 +4,7 @@ import { formatISODateTimeBR, formatLocalDateBR } from "@/shared/lib/date";
 import { formatCentsToBRL } from "@/shared/lib/money";
 import { formatPhoneBR, getOperationalPhone } from "@/shared/lib/phone";
 import { formatCPF } from "@/shared/lib/validation";
+import { sharedDemoDirectoryStore } from "@/shared/api/demo-directory-store";
 import { DEMO_USERS, useSessionQuery } from "@/features/auth";
 import { usePatientQuery } from "@/features/patients";
 import { resolveFaceLabel } from "@/features/odontogram";
@@ -38,6 +39,7 @@ export function BudgetPrintView() {
 
   const { plan, items, transactions } = details;
   const dentist =
+    sharedDemoDirectoryStore.findUserById(plan.clinic_id, plan.dentist_id) ??
     (session?.user.id === plan.dentist_id ? session.user : undefined) ??
     DEMO_USERS.find((u) => u.id === plan.dentist_id);
   const activeItems = items.filter((item) => item.status !== "cancelado");
@@ -68,6 +70,7 @@ export function BudgetPrintView() {
             </h1>
             <p className="text-xs text-muted-foreground">
               Plano de Tratamento e Orçamento Odontológico
+              {plan.title ? ` — ${plan.title}` : ""}
             </p>
           </div>
           <div className="text-right text-xs">
@@ -167,6 +170,11 @@ export function BudgetPrintView() {
               <span className="text-muted-foreground">Desconto:</span>
               <span className="font-mono">-{formatCentsToBRL(plan.discount_cents)}</span>
             </div>
+            {plan.discount_reason && (
+              <p className="text-[11px] text-muted-foreground">
+                Justificativa do desconto: {plan.discount_reason}
+              </p>
+            )}
             <div className="flex justify-between border-t border-border pt-1.5 text-sm font-bold">
               <span>Total líquido:</span>
               <span className="font-mono">{formatCentsToBRL(plan.total_cents)}</span>

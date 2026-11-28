@@ -1,4 +1,4 @@
-import type { Chair, Clinic, ID, User, UserRole } from "@/shared/types/domain";
+import type { BasisPoints, Chair, Clinic, ID, User, UserRole } from "@/shared/types/domain";
 import {
   ConflictError,
   NotFoundError,
@@ -104,6 +104,7 @@ export interface DirectoryUserWriteInput {
   email: string;
   roles: UserRole[];
   cro?: string;
+  commission_rate_bps?: BasisPoints;
   active: boolean;
 }
 
@@ -167,6 +168,15 @@ export class InMemoryDemoDirectoryStore {
       throw new ValidationError("Usuários com papel Dentista devem possuir CRO válido.");
     }
 
+    const commissionRateBps = input.commission_rate_bps ?? 0;
+    if (
+      !Number.isInteger(commissionRateBps) ||
+      commissionRateBps < 0 ||
+      commissionRateBps > 10000
+    ) {
+      throw new ValidationError("Percentual de comissão inválido (0% a 100%).");
+    }
+
     const created: User = {
       id: generateUuid("usr"),
       clinic_id: clinicId,
@@ -175,6 +185,7 @@ export class InMemoryDemoDirectoryStore {
       email: normalizedEmail,
       roles: uniqueRoles,
       cro: cleanCro,
+      commission_rate_bps: uniqueRoles.includes("dentista") ? commissionRateBps : 0,
       active: input.active,
       created_at: nowIso,
       updated_at: nowIso,
@@ -220,12 +231,22 @@ export class InMemoryDemoDirectoryStore {
       }
     }
 
+    const commissionRateBps = input.commission_rate_bps ?? current.commission_rate_bps ?? 0;
+    if (
+      !Number.isInteger(commissionRateBps) ||
+      commissionRateBps < 0 ||
+      commissionRateBps > 10000
+    ) {
+      throw new ValidationError("Percentual de comissão inválido (0% a 100%).");
+    }
+
     const updated: User = {
       ...current,
       full_name: input.full_name.trim(),
       email: normalizedEmail,
       roles: uniqueRoles,
       cro: cleanCro,
+      commission_rate_bps: uniqueRoles.includes("dentista") ? commissionRateBps : 0,
       active: input.active,
       updated_at: nowIso,
     };

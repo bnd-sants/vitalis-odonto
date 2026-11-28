@@ -10,11 +10,12 @@ import {
 } from "lucide-react";
 import type { ID, Transaction } from "@/shared/types/domain";
 import { REPOSITORY_MODE } from "@/shared/api/client";
+import { DEFAULT_DISCOUNT_AUDIT_THRESHOLD_BPS } from "@/shared/api/demo-clinic-config-store";
 import { formatISODateTimeBR, formatLocalDateBR, getTodayLocalDate } from "@/shared/lib/date";
 import { formatCentsToBRL, formatSignedCentsToBRL } from "@/shared/lib/money";
 import { StatusPill } from "@/shared/components/StatusPill";
 import { EmptyState } from "@/shared/components/EmptyState";
-import { hasPermission, useSessionQuery } from "@/features/auth";
+import { hasAnyRole, hasPermission, useSessionQuery } from "@/features/auth";
 import { usePatientsQuery } from "@/features/patients";
 import {
   TRANSACTION_KIND_LABELS,
@@ -22,7 +23,12 @@ import {
   selectReceivables,
   summarizeReceivables,
 } from "@/features/finance/lib/finance-rules";
-import { useFinanceTransactionsQuery } from "@/features/finance/hooks/use-finance";
+import {
+  useCashClosingsQuery,
+  useFinanceClinicPlansQuery,
+  useFinancePolicyQuery,
+  useFinanceTransactionsQuery,
+} from "@/features/finance/hooks/use-finance";
 import { ReceivablesTable } from "@/features/finance/components/ReceivablesTable";
 import { CashflowTable } from "@/features/finance/components/CashflowTable";
 import { ManualTransactionDialog } from "@/features/finance/components/ManualTransactionDialog";
@@ -30,6 +36,9 @@ import {
   CancelTransactionDialog,
   SettleTransactionDialog,
 } from "@/features/finance/components/TransactionDialogs";
+import { FinanceBiPanel } from "@/features/finance/components/FinanceBiPanel";
+import { CashClosingPanel } from "@/features/finance/components/CashClosingPanel";
+import { CommissionsPanel } from "@/features/finance/components/CommissionsPanel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -44,15 +53,22 @@ import {
 
 export function FinanceDashboardPage() {
   const { data: session, isLoading: loadingSession } = useSessionQuery();
+  const canAccessFullFinance = hasPermission(session?.user, "finance:access");
+  const canWrite = hasPermission(session?.user, "finance:write");
+  const canCancel = hasPermission(session?.user, "finance:cancel");
+  const canViewCommissions = hasPermission(session?.user, "finance:commissions_own");
+  const canPayoutCommissions = hasAnyRole(session?.user, ["gestor"]);
+
   const { data: transactions = [], isLoading } = useFinanceTransactionsQuery();
+  const { data: clinicPlans = [] } = useFinanceClinicPlansQuery();
+  const { data: financePolicy } = useFinancePolicyQuery();
+  const { data: cashClosings = [] } = useCashClosingsQuery();
   const { data: patients = [] } = usePatientsQuery({ includeInactive: true });
 
   const [manualOpen, setManualOpen] = useState(false);
   const [settlingTx, setSettlingTx] = useState<Transaction | null>(null);
   const [cancellingTx, setCancellingTx] = useState<Transaction | null>(null);
 
-  const canWrite = hasPermission(session?.user, "finance:write");
-  const canCancel = hasPermission(session?.user, "finance:cancel");
   const today = getTodayLocalDate();
 
   const patientNamesById = useMemo(
@@ -88,10 +104,33 @@ export function FinanceDashboardPage() {
     [transactions],
   );
 
-  if (loadingSession || isLoading) {
+  if (loadingSession || (canAccessFullFinance && isLoading)) {
     return (
       <div className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted-foreground">
         Carregando dados financeiros...
+      </div>
+    );
+  }
+
+  if (!canAccessFullFinance && canViewCommissions) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-2xl font-semibold text-text-strong">
+              Minhas Comissões
+            </h1>
+            <span className="rounded-full border border-warning/40 bg-warning-50 px-2.5 py-0.5 text-[11px] font-semibold text-warning-700">
+              DEMO ({REPOSITORY_MODE})
+            </span>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Demonstrativo individual de repasses líquidos sobre recebimentos de planos de
+            tratamento.
+          </p>
+        </div>
+
+        <CommissionsPanel today={today} canPayout={false} />
       </div>
     );
   }
@@ -189,9 +228,12 @@ export function FinanceDashboardPage() {
       </section>
 
       <Tabs defaultValue="receivables" className="space-y-4">
-        <TabsList>
+        <TabsList className="flex h-auto flex-wrap justify-start gap-1">
           <TabsTrigger value="receivables">Contas a receber ({allReceivables.length})</TabsTrigger>
           <TabsTrigger value="cashflow">Fluxo de caixa ({cashflowSummary.paidCount})</TabsTrigger>
+          <TabsTrigger value="bi">Painel BI &amp; Auditoria</TabsTrigger>
+          <TabsTrigger value="closings">Fechamento de Caixa ({cashClosings.length})</TabsTrigger>
+          {canViewCommissions && <TabsTrigger value="commissions">Comissões</TabsTrigger>}
           <TabsTrigger value="cancelled">
             Cancelados / Auditoria ({cancelledTransactions.length})
           </TabsTrigger>
@@ -287,6 +329,33 @@ export function FinanceDashboardPage() {
             onCancel={setCancellingTx}
           />
         </TabsContent>
+
+        <TabsContent value="bi">
+          <FinanceBiPanel
+            transactions={transactions}
+            plans={clinicPlans}
+            patients={patients}
+            today={today}
+            discountAuditThresholdBps={
+              financePolicy?.discount_audit_threshold_bps ?? DEFAULT_DISCOUNT_AUDIT_THRESHOLD_BPS
+            }
+          />
+        </TabsContent>
+
+        <TabsContent value="closings">
+          <CashClosingPanel
+            transactions={transactions}
+            closings={cashClosings}
+            today={today}
+            canWrite={canWrite}
+          />
+        </TabsContent>
+
+        {canViewCommissions && (
+          <TabsContent value="commissions">
+            <CommissionsPanel today={today} canPayout={canPayoutCommissions} />
+          </TabsContent>
+        )}
 
         <TabsContent value="cancelled" className="space-y-4">
           <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 text-xs text-muted-foreground">

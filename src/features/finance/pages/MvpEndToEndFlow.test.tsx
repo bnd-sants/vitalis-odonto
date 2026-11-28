@@ -314,6 +314,7 @@ describe("MVP Vitalis Odonto — fluxo integrado ponta a ponta", () => {
         },
       ],
       discount_cents: toCents(5000),
+      discount_reason: "Desconto comercial aprovado pela gestão",
     });
     expect(draft.plan.total_cents).toBe(10001);
     expect(

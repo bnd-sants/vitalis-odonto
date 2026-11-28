@@ -8,16 +8,23 @@ import { Button } from "@/components/ui/button";
 
 interface RequirePermissionProps {
   permission?: AppPermission;
+  anyPermission?: readonly AppPermission[];
   roles?: readonly UserRole[];
   children: ReactNode;
 }
 
-export function RequirePermission({ permission, roles, children }: RequirePermissionProps) {
+export function RequirePermission({
+  permission,
+  anyPermission,
+  roles,
+  children,
+}: RequirePermissionProps) {
   const { data: session } = useSessionQuery();
   const user = session?.user;
 
   const allowed =
     (permission ? hasPermission(user, permission) : true) &&
+    (anyPermission ? anyPermission.some((perm) => hasPermission(user, perm)) : true) &&
     (roles ? hasAnyRole(user, roles) : true);
 
   if (!allowed) {

@@ -45,12 +45,14 @@ export function PatientLayout() {
   const operationalPhone = getOperationalPhone(patient);
   const canClinical = hasPermission(session?.user, "clinical:access");
   const canPlans = hasPermission(session?.user, "plans:read");
+  const canDocuments = hasPermission(session?.user, "documents:read");
 
   const tabs = [
     { to: "dados", label: "Dados Cadastrais", visible: true },
     { to: "prontuario", label: "Prontuário & Anamnese", visible: canClinical },
     { to: "odontograma", label: "Odontograma", visible: canClinical },
     { to: "planos", label: "Planos & Orçamentos", visible: canPlans },
+    { to: "documentos", label: "Documentos", visible: canDocuments },
   ].filter((tab) => tab.visible);
 
   return (
