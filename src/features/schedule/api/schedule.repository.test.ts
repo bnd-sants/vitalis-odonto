@@ -357,4 +357,152 @@ describe("InMemoryScheduleRepository (autoridade, concorrência e RBAC)", () => 
     expect(clicked.whatsapp_clicked_at).toBeDefined();
     expect(clicked.status).toBe("agendado");
   });
+
+  it("gerencia bloqueios de horário com soft delete, recorrência, conflito, RBAC e isolamento", async () => {
+    const repo = createRepo();
+
+    // Inicia sem bloqueios fictícios
+    expect(await repo.listBlocks(actorRec)).toEqual([]);
+
+    // Cria bloqueio recorrente semanal da clínica inteira (segunda-feira 12:00–13:00)
+    const block = await repo.createBlock(actorRec, {
+      title: "Almoço da clínica",
+      starts_at: localDateTimeToUtcIso("2026-11-23", "12:00"),
+      ends_at: localDateTimeToUtcIso("2026-11-23", "13:00"),
+      recurrence: "weekly",
+      color_tone: "amber",
+    });
+    expect(block.active).toBe(true);
+    expect(block.clinic_id).toBe(CLINIC_A);
+
+    // Aparece na semana seguinte e está isolado de outra clínica
+    const nextMondayBlocks = await repo.listBlocks(actorRec, {
+      fromDate: "2026-11-30",
+      toDate: "2026-11-30",
+    });
+    expect(nextMondayBlocks.map((b) => b.id)).toEqual([block.id]);
+    expect(await repo.listBlocks(actorRecB)).toEqual([]);
+
+    // Impede agendamento no horário bloqueado na semana seguinte
+    await expect(
+      repo.createAppointment(actorRec, {
+        patient_id: "pat-1",
+        dentist_id: "dent-1",
+        chair_id: "chair-1",
+        starts_at: localDateTimeToUtcIso("2026-11-30", "12:15"),
+        ends_at: localDateTimeToUtcIso("2026-11-30", "12:45"),
+      }),
+    ).rejects.toBeInstanceOf(ConflictError);
+
+    // RBAC: dentista não pode criar bloqueio da clínica inteira nem desativar bloqueio da clínica
+    await expect(
+      repo.createBlock(actorDent1, {
+        title: "Tentativa clínica",
+        starts_at: localDateTimeToUtcIso("2026-11-23", "14:00"),
+        ends_at: localDateTimeToUtcIso("2026-11-23", "15:00"),
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+
+    await expect(repo.deactivateBlock(actorDent1, block.id)).rejects.toBeInstanceOf(ForbiddenError);
+
+    // Dentista pode criar e desativar bloqueio na própria agenda
+    const ownBlock = await repo.createBlock(actorDent1, {
+      title: "Congresso Dra. Camila",
+      dentist_id: "dent-1",
+      starts_at: localDateTimeToUtcIso("2026-11-24", "08:00"),
+      ends_at: localDateTimeToUtcIso("2026-11-24", "10:00"),
+      recurrence: "none",
+      color_tone: "blue",
+    });
+    const ownDeactivated = await repo.deactivateBlock(actorDent1, ownBlock.id);
+    expect(ownDeactivated.active).toBe(false);
+
+    // Soft delete preserva histórico e libera o horário para agendamento
+    const deactivated = await repo.deactivateBlock(actorRec, block.id);
+    expect(deactivated.active).toBe(false);
+    expect(await repo.listBlocks(actorRec)).toEqual([]);
+    const withInactive = await repo.listBlocks(actorRec, { includeInactive: true });
+    expect(withInactive.some((b) => b.id === block.id && b.active === false)).toBe(true);
+
+    const bookedAfterDeactivate = await repo.createAppointment(actorRec, {
+      patient_id: "pat-1",
+      dentist_id: "dent-1",
+      chair_id: "chair-1",
+      starts_at: localDateTimeToUtcIso("2026-11-30", "12:15"),
+      ends_at: localDateTimeToUtcIso("2026-11-30", "12:45"),
+    });
+    expect(bookedAfterDeactivate.status).toBe("agendado");
+
+    // Valida intervalo inválido
+    await expect(
+      repo.createBlock(actorRec, {
+        title: "Inválido",
+        starts_at: localDateTimeToUtcIso("2026-11-23", "15:00"),
+        ends_at: localDateTimeToUtcIso("2026-11-23", "14:00"),
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it("aplica turnover real da cadeira em createAppointment e rescheduleAppointment", async () => {
+    const chairsWithTurnover: Chair[] = CHAIRS.map((c) =>
+      c.id === "chair-1" ? { ...c, turnover_minutes: 15 } : c,
+    );
+    const repo = createInMemoryScheduleRepository({
+      initialAppointments: [],
+      chairs: chairsWithTurnover,
+      users: USERS,
+      getPatientById: async (actor, patientId) =>
+        PATIENTS.find((p) => p.id === patientId && p.clinic_id === actor.user.clinic_id) ?? null,
+      nowProvider: () => new Date("2026-11-23T12:00:00.000Z"),
+    });
+
+    await repo.createAppointment(actorRec, {
+      patient_id: "pat-1",
+      dentist_id: "dent-1",
+      chair_id: "chair-1",
+      starts_at: localDateTimeToUtcIso("2026-11-23", "09:00"),
+      ends_at: localDateTimeToUtcIso("2026-11-23", "09:30"),
+    });
+
+    // Mesmo dentista na Cadeira 2 às 09:30 funciona (turnover é exclusivo da Cadeira 1)
+    const otherChairApt = await repo.createAppointment(actorRec, {
+      patient_id: "pat-2",
+      dentist_id: "dent-1",
+      chair_id: "chair-2",
+      starts_at: localDateTimeToUtcIso("2026-11-23", "09:30"),
+      ends_at: localDateTimeToUtcIso("2026-11-23", "10:00"),
+    });
+    expect(otherChairApt.chair_id).toBe("chair-2");
+
+    // Outro dentista na Cadeira 1 às 09:30 falha por higienização até 09:45
+    await expect(
+      repo.createAppointment(actorRec, {
+        patient_id: "pat-2",
+        dentist_id: "dent-2",
+        chair_id: "chair-1",
+        starts_at: localDateTimeToUtcIso("2026-11-23", "09:30"),
+        ends_at: localDateTimeToUtcIso("2026-11-23", "10:00"),
+      }),
+    ).rejects.toBeInstanceOf(ConflictError);
+
+    // Às 09:45 na Cadeira 1 funciona
+    const afterTurnoverApt = await repo.createAppointment(actorRec, {
+      patient_id: "pat-2",
+      dentist_id: "dent-2",
+      chair_id: "chair-1",
+      starts_at: localDateTimeToUtcIso("2026-11-23", "09:45"),
+      ends_at: localDateTimeToUtcIso("2026-11-23", "10:15"),
+    });
+    expect(afterTurnoverApt.chair_id).toBe("chair-1");
+
+    // Remarcar para invadir a higienização (09:30 na Cadeira 1) também falha
+    await expect(
+      repo.rescheduleAppointment(actorRec, afterTurnoverApt.id, {
+        dentist_id: "dent-2",
+        chair_id: "chair-1",
+        starts_at: localDateTimeToUtcIso("2026-11-23", "09:30"),
+        ends_at: localDateTimeToUtcIso("2026-11-23", "10:00"),
+      }),
+    ).rejects.toBeInstanceOf(ConflictError);
+  });
 });

@@ -3,11 +3,14 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, Clock } from "lucide-react";
 import { toast } from "sonner";
-import type { Appointment, Chair, ID, LocalDate, Patient, User } from "@/shared/types/domain";
+import type { Appointment, Chair, ID, Patient, ScheduleBlock, User } from "@/shared/types/domain";
 import { hasPermission } from "@/features/auth";
 import { findScheduleConflict } from "@/features/schedule/lib/schedule-rules";
 import {
   DURATION_OPTIONS,
+  DURATION_STEP_MIN,
+  MAX_DURATION_MIN,
+  MIN_DURATION_MIN,
   START_TIME_OPTIONS,
   addMinutesToUtcIso,
   formatIsoTimeBR,
@@ -19,6 +22,7 @@ import {
   appointmentFormSchema,
   appointmentToFormValues,
   type AppointmentFormValues,
+  type AppointmentSlotPrefill,
 } from "@/features/schedule/schemas/appointment.schema";
 import {
   useCreateAppointmentMutation,
@@ -45,12 +49,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-export interface AppointmentSlotPrefill {
-  date?: LocalDate;
-  startTime?: string;
-  dentistId?: string;
-  chairId?: string;
-}
+export type { AppointmentSlotPrefill };
 
 interface AppointmentDialogProps {
   open: boolean;
@@ -62,6 +61,7 @@ interface AppointmentDialogProps {
   dentists: User[];
   chairs: Chair[];
   existingAppointments: Appointment[];
+  scheduleBlocks?: readonly ScheduleBlock[];
   clinicId: ID;
   currentUser: User;
   onSaved?: (saved: Appointment) => void;
@@ -77,6 +77,7 @@ export function AppointmentDialog({
   dentists,
   chairs,
   existingAppointments,
+  scheduleBlocks = [],
   clinicId,
   currentUser,
   onSaved,
@@ -129,6 +130,37 @@ export function AppointmentDialog({
   const watchedStartTime = watch("start_time");
   const watchedDuration = Number(watch("duration_min"));
 
+  const chairTurnoverById = useMemo(
+    () => new Map<ID, number>(chairs.map((c) => [c.id, c.turnover_minutes ?? 0])),
+    [chairs],
+  );
+
+  const selectedChairTurnover = watchedChairId ? (chairTurnoverById.get(watchedChairId) ?? 0) : 0;
+
+  const durationOptions = useMemo(() => {
+    const base = new Set<number>(DURATION_OPTIONS);
+    if (
+      Number.isInteger(watchedDuration) &&
+      watchedDuration >= MIN_DURATION_MIN &&
+      watchedDuration <= MAX_DURATION_MIN &&
+      watchedDuration % DURATION_STEP_MIN === 0
+    ) {
+      base.add(watchedDuration);
+    }
+    return Array.from(base).sort((a, b) => a - b);
+  }, [watchedDuration]);
+
+  const startTimeOptions = useMemo(() => {
+    if (
+      watchedStartTime &&
+      isValidTimeHHmm(watchedStartTime) &&
+      !START_TIME_OPTIONS.includes(watchedStartTime)
+    ) {
+      return [...START_TIME_OPTIONS, watchedStartTime].sort();
+    }
+    return START_TIME_OPTIONS;
+  }, [watchedStartTime]);
+
   const computedRange = useMemo(() => {
     if (
       !isValidLocalDate(watchedDate) ||
@@ -157,6 +189,10 @@ export function AppointmentDialog({
         excludeAppointmentId: isReschedule && appointment ? appointment.id : undefined,
       },
       existingAppointments,
+      {
+        chairTurnoverById,
+        blocks: scheduleBlocks,
+      },
     );
   }, [
     computedRange,
@@ -166,6 +202,8 @@ export function AppointmentDialog({
     isReschedule,
     appointment,
     existingAppointments,
+    chairTurnoverById,
+    scheduleBlocks,
   ]);
 
   const activePatients = useMemo(
@@ -304,6 +342,7 @@ export function AppointmentDialog({
                       {chairs.map((c) => (
                         <SelectItem key={c.id} value={c.id}>
                           {c.name}
+                          {c.turnover_minutes ? ` (+${c.turnover_minutes}m hig.)` : ""}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -334,7 +373,7 @@ export function AppointmentDialog({
                       <SelectValue placeholder="Horário" />
                     </SelectTrigger>
                     <SelectContent>
-                      {START_TIME_OPTIONS.map((time) => (
+                      {startTimeOptions.map((time) => (
                         <SelectItem key={time} value={time}>
                           {time}
                         </SelectItem>
@@ -362,7 +401,7 @@ export function AppointmentDialog({
                       <SelectValue placeholder="Duração" />
                     </SelectTrigger>
                     <SelectContent>
-                      {DURATION_OPTIONS.map((min) => (
+                      {durationOptions.map((min) => (
                         <SelectItem key={min} value={String(min)}>
                           {min} min
                         </SelectItem>
@@ -379,13 +418,16 @@ export function AppointmentDialog({
 
           {computedRange && (
             <div className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-              <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <Clock className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
               <span>
                 Intervalo reservado:{" "}
                 <strong className="text-text-strong">
                   {formatIsoTimeBR(computedRange.startsAt)} –{" "}
                   {formatIsoTimeBR(computedRange.endsAt)}
                 </strong>
+                {selectedChairTurnover > 0
+                  ? ` (+${selectedChairTurnover} min higienização da cadeira)`
+                  : ""}
               </span>
             </div>
           )}

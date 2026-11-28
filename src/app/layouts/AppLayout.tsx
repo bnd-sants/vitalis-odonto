@@ -1,4 +1,4 @@
-import { useState, type ComponentType, type FormEvent } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
@@ -23,6 +23,7 @@ import {
   useSwitchDemoUserMutation,
   type AppPermission,
 } from "@/features/auth";
+import { GlobalCommandPalette } from "@/app/layouts/GlobalCommandPalette";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -82,16 +83,22 @@ export function AppLayout() {
   const logoutMutation = useLogoutMutation();
   const switchDemoMutation = useSwitchDemoUserMutation();
   const { mobileNavOpen, setMobileNavOpen } = useUiStore();
-  const [quickSearch, setQuickSearch] = useState("");
+  const [commandOpen, setCommandOpen] = useState(false);
 
   const user = session?.user;
   const visibleItems = NAV_ITEMS.filter((item) => hasPermission(user, item.permission));
 
-  const handleQuickSearch = (event: FormEvent) => {
-    event.preventDefault();
-    const trimmed = quickSearch.trim();
-    navigate(trimmed ? `/pacientes?q=${encodeURIComponent(trimmed)}` : "/pacientes");
-  };
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   const handleLogout = async () => {
     await logoutMutation.mutateAsync();
@@ -200,20 +207,20 @@ export function AppLayout() {
               <Menu className="h-5 w-5" />
             </Button>
 
-            <form
-              onSubmit={handleQuickSearch}
-              className="flex max-w-md flex-1 items-center gap-2 rounded-full border border-border bg-background px-3.5 py-1.5"
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              aria-label="Abrir busca global (Ctrl+K)"
+              className="flex max-w-md flex-1 cursor-pointer items-center justify-between gap-2 rounded-full border border-border bg-background px-3.5 py-2 text-left text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-text-strong"
             >
-              <Search className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              <input
-                type="search"
-                value={quickSearch}
-                onChange={(e) => setQuickSearch(e.target.value)}
-                placeholder="Buscar paciente por nome, CPF ou telefone..."
-                aria-label="Busca rápida de pacientes"
-                className="w-full border-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-              />
-            </form>
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span className="truncate">Buscar paciente por nome, CPF ou telefone...</span>
+              </span>
+              <kbd className="hidden shrink-0 rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground sm:inline-block">
+                Ctrl+K
+              </kbd>
+            </button>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -277,6 +284,8 @@ export function AppLayout() {
           <Outlet />
         </main>
       </div>
+
+      <GlobalCommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
     </div>
   );
 }

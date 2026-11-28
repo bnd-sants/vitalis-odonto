@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ALLOWED_CHAIR_TURNOVER_MINUTES } from "@/shared/api/demo-directory-store";
 
 export const userRoleSchema = z.enum(["dentista", "recepcionista", "gestor"]);
 
@@ -9,6 +10,17 @@ export const chairInputSchema = z.object({
     .min(2, "Informe um nome com ao menos 2 caracteres para a cadeira.")
     .max(80, "Nome muito longo (máx. 80 caracteres)."),
   active: z.boolean().default(true),
+  turnover_minutes: z
+    .number()
+    .int()
+    .refine(
+      (value) =>
+        ALLOWED_CHAIR_TURNOVER_MINUTES.includes(
+          value as (typeof ALLOWED_CHAIR_TURNOVER_MINUTES)[number],
+        ),
+      "Tempo de higienização deve ser 0, 10, 15, 20 ou 30 minutos.",
+    )
+    .default(0),
 });
 
 export type ChairWriteInput = z.input<typeof chairInputSchema>;

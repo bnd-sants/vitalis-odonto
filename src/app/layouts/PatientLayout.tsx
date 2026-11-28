@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { StatusPill } from "@/shared/components/StatusPill";
 import { hasPermission, useSessionQuery } from "@/features/auth";
 import { CriticalAlertsBar, usePatientAlertSummaryQuery } from "@/features/clinical";
-import { usePatientQuery } from "@/features/patients";
+import { PatientTagBadge, usePatientQuery } from "@/features/patients";
 import { Button } from "@/components/ui/button";
 
 export function PatientLayout() {
@@ -94,6 +94,14 @@ export function PatientLayout() {
                 )}
               </span>
             </div>
+
+            {patient.tags && patient.tags.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1" aria-label="Etiquetas operacionais">
+                {patient.tags.map((tag) => (
+                  <PatientTagBadge key={tag} tag={tag} />
+                ))}
+              </div>
+            )}
           </div>
 
           <Button asChild variant="outline" size="sm">

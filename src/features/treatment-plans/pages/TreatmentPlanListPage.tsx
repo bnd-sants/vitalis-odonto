@@ -1,12 +1,16 @@
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
-import { CalendarPlus, ChevronRight, ClipboardCheck, Plus, Printer } from "lucide-react";
+import { CalendarPlus, ChevronRight, ClipboardCheck, Clock, Plus, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { formatISODateTimeBR } from "@/shared/lib/date";
 import { formatCentsToBRL } from "@/shared/lib/money";
 import { hasPermission, useSessionQuery } from "@/features/auth";
 import type { PatientOutletContext } from "@/features/clinical";
+import { buildSchedulePrefillUrl } from "@/features/patients";
 import { resolveFaceLabel, usePreliminaryPlanItemsQuery } from "@/features/odontogram";
-import { suggestProcedureForCondition } from "@/features/treatment-plans/lib/procedure-catalog";
+import {
+  findProcedureByCode,
+  suggestProcedureForCondition,
+} from "@/features/treatment-plans/lib/procedure-catalog";
 import {
   useCreateDraftPlanMutation,
   usePatientTreatmentPlansQuery,
@@ -116,7 +120,7 @@ export function TreatmentPlanListPage() {
             </p>
           ) : (
             <ul className="divide-y divide-border rounded-lg border border-border">
-              {pendingQueue.map(({ plan_id, item }) => {
+              {pendingQueue.map(({ plan_id, dentist_id, item }) => {
                 const tooth = item.tooth_fdi;
                 const facesLabel =
                   tooth && item.faces.length > 0
@@ -124,28 +128,55 @@ export function TreatmentPlanListPage() {
                     : tooth
                       ? "Dente inteiro"
                       : "Geral";
+                const ownerPlan = plans.find((entry) => entry.plan.id === plan_id)?.plan;
+                const resolvedDentistId = dentist_id || ownerPlan?.dentist_id;
+                const estimatedDurationMin =
+                  findProcedureByCode(item.procedure_code)?.default_duration_min ?? 30;
+                const reasonText =
+                  tooth &&
+                  !item.procedure_name.toLowerCase().includes(`dente ${tooth.toLowerCase()}`)
+                    ? `${item.procedure_name} — Dente ${tooth}`
+                    : item.procedure_name;
+                const scheduleUrl = buildSchedulePrefillUrl({
+                  patientId: patient.id,
+                  dentistId: resolvedDentistId,
+                  duration: estimatedDurationMin,
+                  reason: reasonText,
+                });
 
                 return (
                   <li
                     key={item.id}
                     className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm"
                   >
-                    <div>
+                    <div className="space-y-0.5">
                       <div className="font-medium text-text-strong">{item.procedure_name}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {tooth ? `Dente ${tooth} · ${facesLabel}` : facesLabel} · Plano{" "}
-                        <Link
-                          to={`/pacientes/${patient.id}/planos/${plan_id}`}
-                          className="underline hover:text-primary"
-                        >
-                          abrir detalhes
-                        </Link>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                        <span>{tooth ? `Dente ${tooth} · ${facesLabel}` : facesLabel}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 font-medium text-text-strong">
+                          <Clock className="h-3 w-3 text-primary" aria-hidden="true" />
+                          Duração estimada: {estimatedDurationMin} min
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          Plano{" "}
+                          <Link
+                            to={`/pacientes/${patient.id}/planos/${plan_id}`}
+                            className="underline hover:text-primary"
+                          >
+                            abrir detalhes
+                          </Link>
+                        </span>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <StatusPill status={item.status} />
                       <Button asChild size="sm" variant="outline">
-                        <Link to="/agenda">Ir para Agenda</Link>
+                        <Link to={scheduleUrl}>
+                          <CalendarPlus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                          Agendar próxima etapa
+                        </Link>
                       </Button>
                     </div>
                   </li>

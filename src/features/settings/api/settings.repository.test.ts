@@ -245,4 +245,41 @@ describe("InMemorySettingsRepository (P1-08)", () => {
     });
     expect(deactivated.active).toBe(false);
   });
+
+  it("valida e persiste turnover_minutes (higienização da cadeira) em criação e atualização", async () => {
+    const { repository, gestorA, store } = makeFixtures();
+
+    const created = await repository.createChair(gestorA, {
+      name: "Consultório Cirurgia",
+      active: true,
+      turnover_minutes: 20,
+    });
+    expect(created.turnover_minutes).toBe(20);
+    expect(store.listChairs("clinic-a").find((c) => c.id === created.id)?.turnover_minutes).toBe(
+      20,
+    );
+
+    const updated = await repository.updateChair(gestorA, created.id, {
+      name: "Consultório Cirurgia",
+      active: true,
+      turnover_minutes: 15,
+    });
+    expect(updated.turnover_minutes).toBe(15);
+
+    // Valor fora da lista permitida (0, 10, 15, 20, 30) é rejeitado
+    await expect(
+      repository.updateChair(gestorA, created.id, {
+        name: "Consultório Cirurgia",
+        active: true,
+        turnover_minutes: 12,
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    // Quando omitido na criação, usa default 0
+    const inactiveDefault = await repository.createChair(gestorA, {
+      name: "Consultório Extra",
+      active: false,
+    });
+    expect(inactiveDefault.turnover_minutes).toBe(0);
+  });
 });

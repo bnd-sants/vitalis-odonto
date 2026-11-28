@@ -6,12 +6,14 @@ import { useSessionQuery } from "@/features/auth";
 import {
   scheduleRepository,
   type ScheduleActor,
+  type ScheduleBlockListParams,
   type ScheduleListParams,
 } from "@/features/schedule/api/schedule.repository";
 import type {
   AppointmentCreateInput,
   AppointmentRescheduleInput,
 } from "@/features/schedule/schemas/appointment.schema";
+import type { ScheduleBlockCreateInput } from "@/features/schedule/schemas/schedule-block.schema";
 
 function requireScheduleActor(session: ReturnType<typeof useSessionQuery>["data"]): ScheduleActor {
   if (!session) {
@@ -49,6 +51,20 @@ export function useAppointmentsQuery(params?: ScheduleListParams) {
   return useQuery({
     queryKey: queryKeys.schedule.appointments(clinicId, params),
     queryFn: () => scheduleRepository.listAppointments(requireScheduleActor(session), params),
+    enabled: Boolean(session),
+  });
+}
+
+export function useScheduleBlocksQuery(params?: ScheduleBlockListParams) {
+  const { data: session } = useSessionQuery();
+  const clinicId = session?.clinic.id ?? "";
+
+  return useQuery({
+    queryKey: queryKeys.schedule.blocks(clinicId, {
+      fromDate: params?.fromDate,
+      toDate: params?.toDate,
+    }),
+    queryFn: () => scheduleRepository.listBlocks(requireScheduleActor(session), params),
     enabled: Boolean(session),
   });
 }
@@ -111,6 +127,31 @@ export function useMarkWhatsAppClickedMutation() {
   return useMutation({
     mutationFn: (id: ID) =>
       scheduleRepository.markWhatsAppClicked(requireScheduleActor(session), id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.schedule.all });
+    },
+  });
+}
+
+export function useCreateScheduleBlockMutation() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSessionQuery();
+
+  return useMutation({
+    mutationFn: (input: ScheduleBlockCreateInput) =>
+      scheduleRepository.createBlock(requireScheduleActor(session), input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.schedule.all });
+    },
+  });
+}
+
+export function useDeactivateScheduleBlockMutation() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSessionQuery();
+
+  return useMutation({
+    mutationFn: (id: ID) => scheduleRepository.deactivateBlock(requireScheduleActor(session), id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.schedule.all });
     },

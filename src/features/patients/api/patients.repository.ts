@@ -1,4 +1,4 @@
-import type { ID, Patient, UserRole } from "@/shared/types/domain";
+import type { ID, Patient, PatientTagCode, UserRole } from "@/shared/types/domain";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/shared/api/client";
 import { hasPermission } from "@/features/auth";
 import { patientInputSchema, type PatientInput } from "@/features/patients/schemas/patient.schema";
@@ -14,6 +14,7 @@ export interface RepositoryActor {
 export interface PatientsListParams {
   search?: string;
   includeInactive?: boolean;
+  tag?: PatientTagCode | "all";
 }
 
 export interface PatientsRepository {
@@ -27,6 +28,7 @@ function clonePatient(patient: Patient): Patient {
   return {
     ...patient,
     guardian: patient.guardian ? { ...patient.guardian } : undefined,
+    tags: patient.tags ? [...patient.tags] : undefined,
   };
 }
 
@@ -65,6 +67,7 @@ export class InMemoryPatientsRepository implements PatientsRepository {
     const search = params?.search?.trim().toLowerCase() ?? "";
     const digitsSearch = search.replace(/\D/g, "");
     const includeInactive = params?.includeInactive ?? false;
+    const tagFilter = params?.tag && params.tag !== "all" ? params.tag : undefined;
 
     return this.records
       .filter((patient) => {
@@ -72,6 +75,9 @@ export class InMemoryPatientsRepository implements PatientsRepository {
           return false;
         }
         if (!includeInactive && !patient.active) {
+          return false;
+        }
+        if (tagFilter && !(patient.tags?.includes(tagFilter) ?? false)) {
           return false;
         }
         if (!search) {
@@ -127,6 +133,10 @@ export class InMemoryPatientsRepository implements PatientsRepository {
       email: data.email,
       address: data.address,
       guardian: data.guardian,
+      tags: data.tags,
+      quick_notes: data.quick_notes,
+      referral_source: data.referral_source,
+      next_recall_date: data.next_recall_date,
       active: data.active,
       created_at: now,
       updated_at: now,
@@ -168,6 +178,10 @@ export class InMemoryPatientsRepository implements PatientsRepository {
       email: data.email,
       address: data.address,
       guardian: data.guardian,
+      tags: data.tags,
+      quick_notes: data.quick_notes,
+      referral_source: data.referral_source,
+      next_recall_date: data.next_recall_date,
       active: data.active,
       updated_at: new Date().toISOString(),
     };

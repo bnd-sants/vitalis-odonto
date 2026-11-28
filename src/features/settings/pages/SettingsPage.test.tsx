@@ -224,4 +224,33 @@ describe("SettingsPage (P1-08)", () => {
     });
     expect(await screen.findByText("Dra. Beatriz Lima Atualizada")).toBeInTheDocument();
   });
+
+  it("permite configurar tempo de higienização (turnover) da cadeira e preserva ao desativar", async () => {
+    const user = userEvent.setup();
+    renderSettingsPage();
+
+    expect(await screen.findByText("Consultório 1")).toBeInTheDocument();
+
+    // Editar Consultório 1 para 15 min de higienização
+    await user.click(screen.getByRole("button", { name: "Editar Consultório 1" }));
+    const editDialog = await screen.findByRole("dialog");
+    const turnoverTrigger = within(editDialog).getByRole("combobox", {
+      name: /Tempo de higienização/i,
+    });
+    await user.click(turnoverTrigger);
+    await user.click(await screen.findByRole("option", { name: "15 min" }));
+    await user.click(within(editDialog).getByRole("button", { name: /Salvar cadeira/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(await screen.findByText("Higienização: 15 min")).toBeInTheDocument();
+
+    // Desativar e reativar preserva turnover configurado
+    await user.click(screen.getByRole("button", { name: "Desativar Consultório 1" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Reativar Consultório 1" })).toBeInTheDocument();
+    });
+    expect(screen.getByText("Higienização: 15 min")).toBeInTheDocument();
+  });
 });

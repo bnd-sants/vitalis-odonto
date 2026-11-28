@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Appointment, Chair, Clinic, Patient, User } from "@/shared/types/domain";
 import { ConflictError } from "@/shared/api/client";
@@ -185,6 +185,9 @@ const mocks = vi.hoisted(() => ({
   transitionStatus: vi.fn<ScheduleRepository["transitionStatus"]>(),
   recordArrival: vi.fn<ScheduleRepository["recordArrival"]>(),
   markWhatsAppClicked: vi.fn<ScheduleRepository["markWhatsAppClicked"]>(),
+  listBlocks: vi.fn<ScheduleRepository["listBlocks"]>(),
+  createBlock: vi.fn<ScheduleRepository["createBlock"]>(),
+  deactivateBlock: vi.fn<ScheduleRepository["deactivateBlock"]>(),
 }));
 
 vi.mock("@/features/auth/api/auth.repository", async (importOriginal) => {
@@ -225,13 +228,21 @@ vi.mock("@/features/schedule/api/schedule.repository", async (importOriginal) =>
       transitionStatus: mocks.transitionStatus,
       recordArrival: mocks.recordArrival,
       markWhatsAppClicked: mocks.markWhatsAppClicked,
+      listBlocks: mocks.listBlocks,
+      createBlock: mocks.createBlock,
+      deactivateBlock: mocks.deactivateBlock,
     },
   };
 });
 
 import { createInMemoryScheduleRepository } from "@/features/schedule/api/schedule.repository";
 
-function renderSchedulePage() {
+function LocationProbe() {
+  const location = useLocation();
+  return <div data-testid="location-search">{location.search}</div>;
+}
+
+function renderSchedulePage(initialEntries: string[] = ["/agenda"]) {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
@@ -241,7 +252,10 @@ function renderSchedulePage() {
 
   const Wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>{children}</MemoryRouter>
+      <MemoryRouter initialEntries={initialEntries}>
+        {children}
+        <LocationProbe />
+      </MemoryRouter>
     </QueryClientProvider>
   );
 
@@ -303,6 +317,9 @@ describe("SchedulePage — testes comportamentais DOM", () => {
     mocks.markWhatsAppClicked.mockImplementation((actor, id) =>
       repo.markWhatsAppClicked(actor, id),
     );
+    mocks.listBlocks.mockImplementation((actor, params) => repo.listBlocks(actor, params));
+    mocks.createBlock.mockImplementation((actor, input) => repo.createBlock(actor, input));
+    mocks.deactivateBlock.mockImplementation((actor, id) => repo.deactivateBlock(actor, id));
   });
 
   afterEach(() => {
@@ -620,6 +637,233 @@ describe("SchedulePage — testes comportamentais DOM", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(aptCard).toHaveFocus();
+    });
+  });
+
+  it("cria bloqueio de horário, renderiza nas visões dia e semana e permite desativar (soft delete)", async () => {
+    const user = userEvent.setup();
+    renderSchedulePage();
+
+    const gridRegion = await screen.findByRole("region", { name: "Grade da agenda" });
+    await within(gridRegion).findByText("Mariana Figueiredo Nunes");
+
+    await user.click(screen.getByRole("button", { name: /Bloquear horário/i }));
+    const blockDialog = await screen.findByRole("dialog", { name: /Novo bloqueio de horário/i });
+
+    await user.type(within(blockDialog).getByLabelText(/Título do bloqueio/i), "Almoço da equipe");
+    await selectOption(user, /Recorrência/i, "Diariamente", blockDialog);
+    await user.click(within(blockDialog).getByRole("button", { name: /Salvar bloqueio/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    expect(mocks.createBlock).toHaveBeenCalledTimes(1);
+    expect(await within(gridRegion).findAllByText("Almoço da equipe")).not.toHaveLength(0);
+
+    // Visão Semana também renderiza bloqueio hachurado
+    await user.click(screen.getByRole("button", { name: /^Semana$/i }));
+    expect(await within(gridRegion).findAllByText("Almoço da equipe")).not.toHaveLength(0);
+
+    // Volta para Dia e desativa o bloqueio (soft delete)
+    await user.click(screen.getByRole("button", { name: /^Dia$/i }));
+    const deactivateBtn = await within(gridRegion).findByRole("button", {
+      name: "Desativar bloqueio Almoço da equipe",
+    });
+    await user.click(deactivateBtn);
+
+    expect(mocks.deactivateBlock).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(within(gridRegion).queryByText("Almoço da equipe")).not.toBeInTheDocument();
+    });
+  });
+
+  it("exibe faixa sutil de higienização (turnover) após consultas ocupantes na grade", async () => {
+    const chairsWithTurnover: Chair[] = TEST_CHAIRS.map((c) =>
+      c.id === "chair-1" ? { ...c, turnover_minutes: 15 } : c,
+    );
+    const repo = createInMemoryScheduleRepository({
+      initialAppointments: makeInitialAppointments(),
+      chairs: chairsWithTurnover,
+      users: [TEST_RECEPTIONIST, ...TEST_DENTISTS],
+      getPatientById: async (actor: ScheduleActor, patientId: string) =>
+        TEST_PATIENTS.find((p) => p.id === patientId && p.clinic_id === actor.user.clinic_id) ??
+        null,
+      nowProvider: FIXED_NOW,
+    });
+    mocks.listChairs.mockImplementation((actor) => repo.listChairs(actor));
+    mocks.listAppointments.mockImplementation((actor, params) =>
+      repo.listAppointments(actor, params),
+    );
+    mocks.listBlocks.mockImplementation((actor, params) => repo.listBlocks(actor, params));
+
+    renderSchedulePage();
+
+    const gridRegion = await screen.findByRole("region", { name: "Grade da agenda" });
+    await within(gridRegion).findByText("Mariana Figueiredo Nunes");
+
+    // Cadeira 1 (turnover 15 min) exibe faixa de higienização; Cadeira 2 (0 min) não
+    const hygieneStrips = within(gridRegion).getAllByText(/Higienização · 15 min/i);
+    expect(hygieneStrips.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("ordena Pacientes Aguardando por chegada, exibe espera em minutos e inicia atendimento", async () => {
+    const user = userEvent.setup();
+    const initial = makeInitialAppointments();
+    // Pedro chegou antes (11:30 -> 30 min de espera às 12:00); Mariana chegou depois (11:50 -> 10 min)
+    initial[0] = {
+      ...initial[0],
+      status: "confirmado",
+      arrived_at: localDateTimeToUtcIso(TEST_DATE, "11:50"),
+    };
+    initial[1] = {
+      ...initial[1],
+      status: "agendado",
+      arrived_at: localDateTimeToUtcIso(TEST_DATE, "11:30"),
+    };
+
+    const repo = createInMemoryScheduleRepository({
+      initialAppointments: initial,
+      chairs: TEST_CHAIRS,
+      users: [TEST_RECEPTIONIST, ...TEST_DENTISTS],
+      getPatientById: async (actor: ScheduleActor, patientId: string) =>
+        TEST_PATIENTS.find((p) => p.id === patientId && p.clinic_id === actor.user.clinic_id) ??
+        null,
+      nowProvider: FIXED_NOW,
+    });
+    mocks.listAppointments.mockImplementation((actor, params) =>
+      repo.listAppointments(actor, params),
+    );
+    mocks.transitionStatus.mockImplementation((actor, id, nextStatus) =>
+      repo.transitionStatus(actor, id, nextStatus),
+    );
+
+    renderSchedulePage();
+
+    const waitingSection = await screen.findByRole("region", { name: "Pacientes aguardando" });
+    await within(waitingSection).findByText("Pedro Henrique Matos");
+    expect(within(waitingSection).getByText("30 min")).toBeInTheDocument();
+    expect(within(waitingSection).getByText("10 min")).toBeInTheDocument();
+
+    // Ordem de chegada: Pedro (11:30) aparece antes de Mariana (11:50)
+    const waitingText = waitingSection.textContent ?? "";
+    expect(waitingText.indexOf("Pedro Henrique Matos")).toBeLessThan(
+      waitingText.indexOf("Mariana Figueiredo Nunes"),
+    );
+
+    // Clicar em Iniciar atendimento no primeiro da fila (Pedro)
+    const startButtons = within(waitingSection).getAllByRole("button", {
+      name: /Iniciar atendimento/i,
+    });
+    await user.click(startButtons[0]);
+
+    await waitFor(() => {
+      expect(within(waitingSection).queryByText("Pedro Henrique Matos")).not.toBeInTheDocument();
+    });
+    expect(mocks.transitionStatus).toHaveBeenCalledWith(
+      expect.anything(),
+      "apt-minor-agendado",
+      "em_atendimento",
+    );
+  });
+
+  it("abre buscador Encontrar horário e pré-preenche AppointmentDialog ao selecionar sugestão", async () => {
+    const user = userEvent.setup();
+    renderSchedulePage();
+
+    const gridRegion = await screen.findByRole("region", { name: "Grade da agenda" });
+    await within(gridRegion).findByText("Mariana Figueiredo Nunes");
+
+    await user.click(screen.getByRole("button", { name: /Encontrar horário/i }));
+    const finderDialog = await screen.findByRole("dialog", {
+      name: /Encontrar próximo horário livre/i,
+    });
+
+    // Como FIXED_NOW é 12:00, a primeira sugestão livre hoje é 12:00–12:30
+    const suggestionButton = await within(finderDialog).findByRole("button", {
+      name: /23\/11\/2026.*12:00–12:30/i,
+    });
+    await user.click(suggestionButton);
+
+    const aptDialog = await screen.findByRole("dialog", { name: /Novo agendamento/i });
+    expect(within(aptDialog).getByRole("combobox", { name: /Início/i })).toHaveTextContent("12:00");
+    expect(within(aptDialog).getByRole("combobox", { name: /Duração/i })).toHaveTextContent(
+      "30 min",
+    );
+    expect(within(aptDialog).getByRole("combobox", { name: /Dentista/i })).toHaveTextContent(
+      /Dra\. Camila Rocha/,
+    );
+    expect(within(aptDialog).getByRole("combobox", { name: /Cadeira/i })).toHaveTextContent(
+      /Cadeira 01/,
+    );
+  });
+
+  it("aplica toggles visuais não-destrutivos de ocultar cancelados/faltas e atenuar passados", async () => {
+    const user = userEvent.setup();
+    const initial = makeInitialAppointments();
+    initial[1] = { ...initial[1], status: "cancelado" };
+
+    const repo = createInMemoryScheduleRepository({
+      initialAppointments: initial,
+      chairs: TEST_CHAIRS,
+      users: [TEST_RECEPTIONIST, ...TEST_DENTISTS],
+      getPatientById: async (actor: ScheduleActor, patientId: string) =>
+        TEST_PATIENTS.find((p) => p.id === patientId && p.clinic_id === actor.user.clinic_id) ??
+        null,
+      nowProvider: FIXED_NOW,
+    });
+    mocks.listAppointments.mockImplementation((actor, params) =>
+      repo.listAppointments(actor, params),
+    );
+
+    renderSchedulePage();
+
+    const listRegion = await screen.findByRole("complementary", {
+      name: "Lista de agendamentos do período",
+    });
+    const gridRegion = screen.getByRole("region", { name: "Grade da agenda" });
+    await within(listRegion).findByText("Pedro Henrique Matos");
+
+    // Ocultar cancelados/faltas remove visualmente Pedro (cancelado), preservando ao desmarcar
+    const hideCancelledSwitch = screen.getByRole("switch", { name: /Ocultar cancelados\/faltas/i });
+    await user.click(hideCancelledSwitch);
+    expect(within(listRegion).queryByText("Pedro Henrique Matos")).not.toBeInTheDocument();
+    expect(within(gridRegion).queryByText("Pedro Henrique Matos")).not.toBeInTheDocument();
+
+    await user.click(hideCancelledSwitch);
+    expect(within(listRegion).getByText("Pedro Henrique Matos")).toBeInTheDocument();
+
+    // Atenuar horários passados marca consulta das 09:00 (< 12:00) com data-dimmed="true" sem bloquear clique
+    const dimPastSwitch = screen.getByRole("switch", { name: /Atenuar horários passados/i });
+    await user.click(dimPastSwitch);
+
+    const marianaGridCard = within(gridRegion).getByRole("button", {
+      name: /Mariana Figueiredo Nunes/i,
+    });
+    const carlosGridCard = within(gridRegion).getByRole("button", {
+      name: /Carlos Eduardo Tavares/i,
+    });
+    expect(marianaGridCard).toHaveAttribute("data-dimmed", "true");
+    expect(carlosGridCard).not.toHaveAttribute("data-dimmed");
+  });
+
+  it("consome handoff de URL (?novo=1&patientId&dentistId&duration&reason) e limpa query params", async () => {
+    renderSchedulePage([
+      "/agenda?novo=1&patientId=pat-adult&dentistId=dent-camila&duration=45&reason=Retorno%20cl%C3%ADnico",
+    ]);
+
+    const dialog = await screen.findByRole("dialog", { name: /Novo agendamento/i });
+    expect(within(dialog).getByRole("combobox", { name: /Paciente/i })).toHaveTextContent(
+      "Mariana Figueiredo Nunes",
+    );
+    expect(within(dialog).getByRole("combobox", { name: /Dentista/i })).toHaveTextContent(
+      /Dra\. Camila Rocha/,
+    );
+    expect(within(dialog).getByRole("combobox", { name: /Duração/i })).toHaveTextContent("45 min");
+    expect(within(dialog).getByLabelText(/Motivo administrativo/i)).toHaveValue("Retorno clínico");
+
+    await waitFor(() => {
+      expect(screen.getByTestId("location-search")).toHaveTextContent("");
     });
   });
 });

@@ -93,6 +93,15 @@ export const guardianSchema = z.object({
 
 export const userRoleSchema = z.enum(["dentista", "recepcionista", "gestor"]);
 
+export const patientTagCodeSchema = z.enum([
+  "ortodontia",
+  "prioridade",
+  "atencao_especial",
+  "retorno",
+  "pendencia_financeira",
+  "implante_protese",
+]);
+
 export const patientInputSchema = z
   .object({
     full_name: z.string().trim().min(3, "Nome completo deve ter ao menos 3 caracteres"),
@@ -119,6 +128,36 @@ export const patientInputSchema = z
         cpf: z.string().optional().default(""),
       })
       .optional(),
+    tags: z
+      .array(patientTagCodeSchema)
+      .optional()
+      .transform((list) => {
+        if (!list || list.length === 0) {
+          return undefined;
+        }
+        return Array.from(new Set(list));
+      }),
+    quick_notes: z
+      .string()
+      .trim()
+      .max(1000, "Bloco de notas rápido deve ter no máximo 1000 caracteres")
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : undefined)),
+    referral_source: z
+      .string()
+      .trim()
+      .max(120, "Origem do paciente deve ter no máximo 120 caracteres")
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : undefined)),
+    next_recall_date: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : undefined))
+      .refine(
+        (v) => !v || isValidLocalDate(v),
+        "Data do próximo retorno inválida (formato esperado: AAAA-MM-DD)",
+      ),
     active: z.boolean().optional().default(true),
   })
   .superRefine((data, ctx) => {
@@ -163,6 +202,10 @@ export const patientInputSchema = z
       email: data.email,
       address: data.address,
       guardian,
+      tags: data.tags,
+      quick_notes: data.quick_notes,
+      referral_source: data.referral_source,
+      next_recall_date: data.next_recall_date,
       active: data.active,
     };
   });

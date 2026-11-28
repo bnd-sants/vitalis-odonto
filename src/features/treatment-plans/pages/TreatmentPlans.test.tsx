@@ -418,4 +418,52 @@ describe("TreatmentPlans — fluxo odontograma → orçamento → parcelas → i
     await user.click(screen.getByRole("button", { name: "Imprimir / Salvar PDF" }));
     expect(printSpy).toHaveBeenCalledTimes(1);
   });
+
+  it("exibe duração estimada do catálogo e link 'Agendar próxima etapa' pré-preenchido na fila da recepção", async () => {
+    const created = await mocks.createDraftPlan({ user: DENTIST }, PATIENT.id, {
+      items: [
+        {
+          procedure_code: "ENDO-CAN",
+          procedure_name: "Tratamento endodôntico (canal)",
+          tooth_fdi: "16" as ToothFDI,
+          faces: [],
+          quantity: 1,
+          unit_price_cents: toCents(68000),
+        },
+        {
+          procedure_code: "CUSTOM-OUTRO",
+          procedure_name: "Ajuste oclusal personalizado",
+          faces: [],
+          quantity: 1,
+          unit_price_cents: toCents(15000),
+        },
+      ],
+    });
+    await mocks.approvePlan({ user: DENTIST }, created.plan.id, {
+      installment_count: 1,
+      first_due_date: "2026-11-25",
+      idempotency_key: "smart-queue-test-key",
+    });
+
+    mocks.getSession.mockResolvedValue({ user: RECEPTIONIST, clinic: CLINIC, mode: "demo" });
+    renderApp([`/pacientes/${PATIENT.id}/planos`]);
+
+    expect(
+      await screen.findByText(/Próximos itens pendentes para agendar \(2\)/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Duração estimada: 90 min")).toBeInTheDocument();
+    expect(screen.getByText("Duração estimada: 30 min")).toBeInTheDocument();
+
+    const scheduleLinks = screen.getAllByRole("link", { name: "Agendar próxima etapa" });
+    expect(scheduleLinks).toHaveLength(2);
+
+    expect(scheduleLinks[0]).toHaveAttribute(
+      "href",
+      `/agenda?novo=1&patientId=${PATIENT.id}&dentistId=${DENTIST.id}&duration=90&reason=${encodeURIComponent("Tratamento endodôntico (canal) — Dente 16")}`,
+    );
+    expect(scheduleLinks[1]).toHaveAttribute(
+      "href",
+      `/agenda?novo=1&patientId=${PATIENT.id}&dentistId=${DENTIST.id}&duration=30&reason=${encodeURIComponent("Ajuste oclusal personalizado")}`,
+    );
+  });
 });

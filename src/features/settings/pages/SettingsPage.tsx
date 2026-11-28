@@ -1,12 +1,16 @@
 import { useState, type FormEvent } from "react";
-import { AlertTriangle, Armchair, Edit2, Plus, ShieldCheck, Users } from "lucide-react";
+import { AlertTriangle, Armchair, Edit2, Plus, ShieldCheck, Sparkles, Users } from "lucide-react";
 import type { Chair, User, UserRole } from "@/shared/types/domain";
 import {
   IS_PRODUCTION_BACKEND_READY,
   PRODUCTION_GO_LIVE_BLOCKERS,
   REPOSITORY_MODE,
 } from "@/shared/api/client";
-import { MAX_ACTIVE_CHAIRS_V1, MIN_ACTIVE_CHAIRS_V1 } from "@/shared/api/demo-directory-store";
+import {
+  ALLOWED_CHAIR_TURNOVER_MINUTES,
+  MAX_ACTIVE_CHAIRS_V1,
+  MIN_ACTIVE_CHAIRS_V1,
+} from "@/shared/api/demo-directory-store";
 import { StatusPill } from "@/shared/components/StatusPill";
 import { hasPermission, ROLE_LABELS, useSessionQuery } from "@/features/auth";
 import {
@@ -34,6 +38,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const AVAILABLE_ROLES: readonly UserRole[] = ["dentista", "recepcionista", "gestor"];
 
@@ -62,6 +73,7 @@ export function SettingsPage() {
   const [editingChair, setEditingChair] = useState<Chair | null>(null);
   const [chairName, setChairName] = useState("");
   const [chairActive, setChairActive] = useState(true);
+  const [chairTurnoverMinutes, setChairTurnoverMinutes] = useState<number>(0);
   const [chairFormError, setChairFormError] = useState<string | null>(null);
 
   const [userDialogOpen, setUserDialogOpen] = useState(false);
@@ -100,6 +112,7 @@ export function SettingsPage() {
     setEditingChair(null);
     setChairName("");
     setChairActive(true);
+    setChairTurnoverMinutes(0);
     setChairFormError(null);
     setChairDialogOpen(true);
   }
@@ -108,6 +121,7 @@ export function SettingsPage() {
     setEditingChair(chair);
     setChairName(chair.name);
     setChairActive(chair.active);
+    setChairTurnoverMinutes(chair.turnover_minutes ?? 0);
     setChairFormError(null);
     setChairDialogOpen(true);
   }
@@ -116,7 +130,11 @@ export function SettingsPage() {
     event.preventDefault();
     setChairFormError(null);
 
-    const parsed = chairInputSchema.safeParse({ name: chairName, active: chairActive });
+    const parsed = chairInputSchema.safeParse({
+      name: chairName,
+      active: chairActive,
+      turnover_minutes: chairTurnoverMinutes,
+    });
     if (!parsed.success) {
       setChairFormError(parsed.error.issues[0]?.message ?? "Dados da cadeira inválidos.");
       return;
@@ -140,7 +158,11 @@ export function SettingsPage() {
     try {
       await updateChair.mutateAsync({
         chairId: chair.id,
-        input: { name: chair.name, active: !chair.active },
+        input: {
+          name: chair.name,
+          active: !chair.active,
+          turnover_minutes: chair.turnover_minutes ?? 0,
+        },
       });
     } catch (error) {
       setChairErrorBanner(
@@ -287,9 +309,20 @@ export function SettingsPage() {
                     key={chair.id}
                     className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                   >
-                    <div className="flex items-center gap-3">
-                      <span className="font-medium text-slate-900">{chair.name}</span>
-                      <StatusPill status={chair.active ? "ativo" : "inativo"} />
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="font-medium text-slate-900">{chair.name}</span>
+                        <StatusPill status={chair.active ? "ativo" : "inativo"} />
+                      </div>
+                      <p className="flex items-center gap-1 text-xs text-slate-600">
+                        <Sparkles className="h-3.5 w-3.5 text-sky-600" aria-hidden="true" />
+                        <span>
+                          Higienização:{" "}
+                          {chair.turnover_minutes && chair.turnover_minutes > 0
+                            ? `${chair.turnover_minutes} min`
+                            : "0 min (sem intervalo)"}
+                        </span>
+                      </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <Button
@@ -458,6 +491,29 @@ export function SettingsPage() {
                 onChange={(event) => setChairName(event.target.value)}
                 placeholder="Ex.: Consultório 3"
               />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="chair-turnover">Tempo de higienização (turnover)</Label>
+              <Select
+                value={String(chairTurnoverMinutes)}
+                onValueChange={(value) => setChairTurnoverMinutes(Number(value))}
+              >
+                <SelectTrigger id="chair-turnover">
+                  <SelectValue placeholder="Selecione o tempo de higienização" />
+                </SelectTrigger>
+                <SelectContent>
+                  {ALLOWED_CHAIR_TURNOVER_MINUTES.map((minutes) => (
+                    <SelectItem key={minutes} value={String(minutes)}>
+                      {minutes === 0 ? "0 min (sem intervalo)" : `${minutes} min`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-slate-600">
+                Intervalo exclusivo da cadeira para esterilização após cada consulta; o dentista
+                permanece livre para atender em outra cadeira.
+              </p>
             </div>
 
             <div className="flex items-center gap-2">

@@ -23,14 +23,19 @@ function requireActor(session: ReturnType<typeof useSessionQuery>["data"]): Repo
   };
 }
 
-export function usePatientsQuery(params?: PatientsListParams) {
+export interface UsePatientsQueryOptions {
+  enabled?: boolean;
+}
+
+export function usePatientsQuery(params?: PatientsListParams, options?: UsePatientsQueryOptions) {
   const { data: session } = useSessionQuery();
   const clinicId = session?.clinic.id ?? "";
+  const isEnabled = options?.enabled ?? true;
 
   return useQuery({
     queryKey: queryKeys.patients.list(clinicId, params),
     queryFn: () => patientsRepository.list(requireActor(session), params),
-    enabled: Boolean(session),
+    enabled: Boolean(session) && isEnabled,
   });
 }
 

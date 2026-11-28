@@ -5,6 +5,7 @@ import { calculateAgeYears, formatLocalDateBR, isMinor } from "@/shared/lib/date
 import { formatPhoneBR, getOperationalPhone } from "@/shared/lib/phone";
 import { formatCPF } from "@/shared/lib/validation";
 import { StatusPill } from "@/shared/components/StatusPill";
+import { PatientTagBadge } from "@/features/patients/components/PatientTagBadge";
 import {
   Table,
   TableBody,
@@ -56,6 +57,16 @@ export function PatientTable({ patients }: PatientTableProps) {
                       <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                       Resp.: {patient.guardian.full_name} ({patient.guardian.relationship})
                     </p>
+                  )}
+                  {patient.tags && patient.tags.length > 0 && (
+                    <div
+                      className="mt-1.5 flex flex-wrap gap-1"
+                      aria-label="Etiquetas operacionais"
+                    >
+                      {patient.tags.map((tag) => (
+                        <PatientTagBadge key={tag} tag={tag} />
+                      ))}
+                    </div>
                   )}
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">

@@ -119,4 +119,66 @@ describe("InMemoryPatientsRepository", () => {
       ),
     ).rejects.toBeInstanceOf(ForbiddenError);
   });
+
+  it("inicia vazio e persiste/filtra etiquetas operacionais, notas rápidas, origem e próximo retorno", async () => {
+    const repo = createInMemoryPatientsRepository();
+    expect(await repo.list(actorClinicA)).toEqual([]);
+
+    const created = await repo.create(actorClinicA, {
+      full_name: "Juliana Martins",
+      birth_date: "1993-06-14",
+      phone_e164: "91981112222",
+      tags: ["ortodontia", "prioridade"],
+      quick_notes: "Prefere horários pela manhã",
+      referral_source: "Instagram",
+      next_recall_date: "2026-12-10",
+    });
+
+    await repo.create(actorClinicA, {
+      full_name: "Ricardo Alves",
+      birth_date: "1982-09-02",
+      phone_e164: "91983334444",
+      tags: ["implante_protese"],
+    });
+
+    expect(created.tags).toEqual(["ortodontia", "prioridade"]);
+    expect(created.quick_notes).toBe("Prefere horários pela manhã");
+    expect(created.referral_source).toBe("Instagram");
+    expect(created.next_recall_date).toBe("2026-12-10");
+
+    // Mutar o array retornado não deve corromper o estado interno do repositório
+    created.tags?.push("retorno");
+    const refetched = await repo.getById(actorClinicA, created.id);
+    expect(refetched?.tags).toEqual(["ortodontia", "prioridade"]);
+
+    const filteredOrtho = await repo.list(actorClinicA, { tag: "ortodontia" });
+    expect(filteredOrtho.map((p) => p.full_name)).toEqual(["Juliana Martins"]);
+
+    const filteredAll = await repo.list(actorClinicA, { tag: "all" });
+    expect(filteredAll).toHaveLength(2);
+
+    const updated = await repo.update(actorClinicA, created.id, {
+      full_name: created.full_name,
+      birth_date: created.birth_date,
+      phone_e164: created.phone_e164,
+      tags: ["retorno"],
+      quick_notes: "Avisar na véspera",
+      referral_source: "Indicação",
+      next_recall_date: "2027-06-10",
+    });
+    expect(updated.tags).toEqual(["retorno"]);
+    expect(updated.quick_notes).toBe("Avisar na véspera");
+    expect(updated.referral_source).toBe("Indicação");
+    expect(updated.next_recall_date).toBe("2027-06-10");
+
+    const cleared = await repo.update(actorClinicA, created.id, {
+      full_name: created.full_name,
+      birth_date: created.birth_date,
+      phone_e164: created.phone_e164,
+      tags: [],
+      quick_notes: "",
+    });
+    expect(cleared.tags).toBeUndefined();
+    expect(cleared.quick_notes).toBeUndefined();
+  });
 });

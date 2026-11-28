@@ -28,6 +28,7 @@ export interface Clinic {
 export interface Chair extends MutableEntity {
   name: string;
   active: boolean;
+  turnover_minutes?: number; // buffer de higienização exclusivo da cadeira (0, 10, 15, 20 ou 30 min)
 }
 
 export interface User extends MutableEntity {
@@ -46,6 +47,14 @@ export interface Guardian {
   cpf?: string;
 }
 
+export type PatientTagCode =
+  | "ortodontia"
+  | "prioridade"
+  | "atencao_especial"
+  | "retorno"
+  | "pendencia_financeira"
+  | "implante_protese";
+
 export interface Patient extends MutableEntity {
   created_by: ID;
   full_name: string;
@@ -55,6 +64,10 @@ export interface Patient extends MutableEntity {
   email?: string;
   address?: string;
   guardian?: Guardian;
+  tags?: PatientTagCode[];
+  quick_notes?: string;
+  referral_source?: string;
+  next_recall_date?: LocalDate;
   active: boolean;
   // guardian obrigatório para menor/incapaz; não duplicar alertas clínicos aqui
 }
@@ -74,6 +87,23 @@ export interface Appointment extends MutableEntity {
   notes?: string;
   arrived_at?: ISODateTime;
   whatsapp_clicked_at?: ISODateTime;
+}
+
+export type ScheduleBlockRecurrence = "none" | "daily" | "weekly";
+export type ScheduleBlockTone = "slate" | "amber" | "blue" | "rose" | "emerald";
+
+export interface ScheduleBlock extends MutableEntity {
+  created_by: ID;
+  dentist_id?: ID;
+  chair_id?: ID;
+  title: string;
+  notes?: string;
+  starts_at: ISODateTime;
+  ends_at: ISODateTime;
+  recurrence: ScheduleBlockRecurrence;
+  recurrence_until?: LocalDate;
+  color_tone: ScheduleBlockTone;
+  active: boolean;
 }
 
 export type TriState = "sim" | "nao" | "desconhecido";

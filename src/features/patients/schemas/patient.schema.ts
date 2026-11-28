@@ -1,4 +1,4 @@
-import type { Patient } from "@/shared/types/domain";
+import type { Patient, PatientTagCode } from "@/shared/types/domain";
 import { isMinor } from "@/shared/lib/date";
 import { formatPhoneBR } from "@/shared/lib/phone";
 import {
@@ -24,6 +24,10 @@ export interface PatientFormValues {
     phone_e164: string;
     cpf: string;
   };
+  tags: PatientTagCode[];
+  quick_notes: string;
+  referral_source: string;
+  next_recall_date: string;
   active: boolean;
 }
 
@@ -43,6 +47,10 @@ export function patientToFormValues(patient?: Patient | null): PatientFormValues
         phone_e164: "",
         cpf: "",
       },
+      tags: [],
+      quick_notes: "",
+      referral_source: "",
+      next_recall_date: "",
       active: true,
     };
   }
@@ -63,6 +71,10 @@ export function patientToFormValues(patient?: Patient | null): PatientFormValues
       phone_e164: patient.guardian?.phone_e164 ? formatPhoneBR(patient.guardian.phone_e164) : "",
       cpf: patient.guardian?.cpf ? formatCPF(patient.guardian.cpf) : "",
     },
+    tags: patient.tags ? [...patient.tags] : [],
+    quick_notes: patient.quick_notes ?? "",
+    referral_source: patient.referral_source ?? "",
+    next_recall_date: patient.next_recall_date ?? "",
     active: patient.active,
   };
 }

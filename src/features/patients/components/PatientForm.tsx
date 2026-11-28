@@ -1,8 +1,10 @@
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, ShieldCheck, UserRound } from "lucide-react";
-import type { Patient } from "@/shared/types/domain";
+import { AlertCircle, Check, ShieldCheck, Tag, UserRound } from "lucide-react";
+import type { Patient, PatientTagCode } from "@/shared/types/domain";
 import { calculateAgeYears, isMinor, isValidLocalDate } from "@/shared/lib/date";
+import { cn } from "@/lib/utils";
+import { PATIENT_TAG_OPTIONS } from "@/features/patients/lib/patient-tags";
 import {
   patientInputSchema,
   patientToFormValues,
@@ -15,6 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface PatientFormProps {
@@ -196,6 +199,120 @@ export function PatientForm({
               </div>
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Tag className="h-4 w-4 text-primary" aria-hidden="true" />
+            Relacionamento, Retorno e Etiquetas Operacionais
+          </CardTitle>
+          <CardDescription>
+            Organização administrativa da recepção. Nunca registre alergias, diagnósticos ou alertas
+            clínicos aqui.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="patient-referral-source">Origem do paciente (opcional)</Label>
+            <Input
+              id="patient-referral-source"
+              placeholder="Ex.: Indicação, Instagram, Google, Convênio"
+              maxLength={120}
+              {...register("referral_source")}
+            />
+            {errors.referral_source && (
+              <p className="text-xs text-destructive">{errors.referral_source.message}</p>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="patient-next-recall-date">Próximo retorno programado (opcional)</Label>
+            <Input id="patient-next-recall-date" type="date" {...register("next_recall_date")} />
+            <p className="text-xs text-muted-foreground">
+              Quando vencido, o paciente aparece automaticamente na aba de Retornos Pendentes.
+            </p>
+            {errors.next_recall_date && (
+              <p className="text-xs text-destructive">{errors.next_recall_date.message}</p>
+            )}
+          </div>
+
+          <div className="space-y-2 sm:col-span-2">
+            <span className="block text-sm font-medium text-text-strong">
+              Etiquetas operacionais (opcional)
+            </span>
+            <Controller
+              control={control}
+              name="tags"
+              render={({ field }) => {
+                const selectedTags: PatientTagCode[] = field.value ?? [];
+
+                const toggleTag = (code: PatientTagCode) => {
+                  const exists = selectedTags.includes(code);
+                  const next = exists
+                    ? selectedTags.filter((item) => item !== code)
+                    : [...selectedTags, code];
+                  field.onChange(next);
+                };
+
+                return (
+                  <div
+                    className="flex flex-wrap gap-2"
+                    role="group"
+                    aria-label="Etiquetas operacionais do paciente"
+                  >
+                    {PATIENT_TAG_OPTIONS.map((tag) => {
+                      const isSelected = selectedTags.includes(tag.code);
+                      return (
+                        <button
+                          key={tag.code}
+                          type="button"
+                          aria-pressed={isSelected}
+                          title={tag.description}
+                          onClick={() => toggleTag(tag.code)}
+                          className={cn(
+                            "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all",
+                            isSelected
+                              ? cn(tag.badgeClassName, "ring-1 ring-current/25")
+                              : "border-border bg-surface text-muted-foreground hover:bg-muted hover:text-text-strong",
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "h-2 w-2 shrink-0 rounded-full",
+                              isSelected ? tag.dotClassName : "bg-muted-foreground/40",
+                            )}
+                            aria-hidden="true"
+                          />
+                          <span>{tag.label}</span>
+                          {isSelected && <Check className="h-3 w-3" aria-hidden="true" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              }}
+            />
+            {errors.tags && <p className="text-xs text-destructive">{errors.tags.message}</p>}
+          </div>
+
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="patient-quick-notes">Bloco de notas rápido (opcional)</Label>
+            <Textarea
+              id="patient-quick-notes"
+              rows={3}
+              maxLength={1000}
+              placeholder="Ex.: Prefere atendimentos pela manhã, contato preferencial via WhatsApp..."
+              {...register("quick_notes")}
+            />
+            <p className="text-xs text-muted-foreground">
+              Notas rápidas administrativas visíveis na ficha do paciente (máx. 1000 caracteres).
+            </p>
+            {errors.quick_notes && (
+              <p className="text-xs text-destructive">{errors.quick_notes.message}</p>
+            )}
+          </div>
         </CardContent>
       </Card>
 

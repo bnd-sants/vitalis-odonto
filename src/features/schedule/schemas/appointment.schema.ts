@@ -98,9 +98,27 @@ export type AppointmentCreateInput = z.input<typeof appointmentCreateInputSchema
 export type AppointmentRescheduleInput = z.input<typeof appointmentRescheduleInputSchema>;
 export type AppointmentFormValues = z.infer<typeof appointmentFormSchema>;
 
+export interface AppointmentSlotPrefill {
+  date?: LocalDate;
+  startTime?: string;
+  dentistId?: string;
+  chairId?: string;
+  patientId?: string;
+  durationMin?: number;
+  reason?: string;
+}
+
+export function normalizePrefillDurationMin(durationMin?: number): number {
+  if (typeof durationMin !== "number" || !Number.isFinite(durationMin) || durationMin <= 0) {
+    return DEFAULT_DURATION_MIN;
+  }
+  const snapped = Math.ceil(durationMin / DURATION_STEP_MIN) * DURATION_STEP_MIN;
+  return Math.min(MAX_DURATION_MIN, Math.max(MIN_DURATION_MIN, snapped));
+}
+
 export function appointmentToFormValues(
   appointment?: Appointment | null,
-  prefill?: { date?: LocalDate; startTime?: string; dentistId?: string; chairId?: string },
+  prefill?: AppointmentSlotPrefill,
 ): AppointmentFormValues {
   if (appointment) {
     const local = utcIsoToLocalParts(appointment.starts_at);
@@ -118,13 +136,14 @@ export function appointmentToFormValues(
   }
 
   return {
-    patient_id: "",
+    patient_id: prefill?.patientId ?? "",
     dentist_id: prefill?.dentistId ?? "",
     chair_id: prefill?.chairId ?? "",
     date: prefill?.date ?? getTodayLocalDate(),
-    start_time: prefill?.startTime ?? "09:00",
-    duration_min: DEFAULT_DURATION_MIN,
-    reason: "",
+    start_time:
+      prefill?.startTime && isValidTimeHHmm(prefill.startTime) ? prefill.startTime : "09:00",
+    duration_min: normalizePrefillDurationMin(prefill?.durationMin),
+    reason: prefill?.reason ?? "",
     notes: "",
   };
 }

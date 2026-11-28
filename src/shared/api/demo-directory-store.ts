@@ -9,6 +9,7 @@ import {
 export const DEMO_DIRECTORY_STORAGE_MODE = REPOSITORY_MODE;
 export const MAX_ACTIVE_CHAIRS_V1 = 3;
 export const MIN_ACTIVE_CHAIRS_V1 = 1;
+export const ALLOWED_CHAIR_TURNOVER_MINUTES = [0, 10, 15, 20, 30] as const;
 
 export const DEMO_CLINIC: Clinic = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -109,6 +110,7 @@ export interface DirectoryUserWriteInput {
 export interface DirectoryChairWriteInput {
   name: string;
   active: boolean;
+  turnover_minutes?: number;
 }
 
 /**
@@ -256,11 +258,23 @@ export class InMemoryDemoDirectoryStore {
       }
     }
 
+    const turnoverMinutes = input.turnover_minutes ?? 0;
+    if (
+      !ALLOWED_CHAIR_TURNOVER_MINUTES.includes(
+        turnoverMinutes as (typeof ALLOWED_CHAIR_TURNOVER_MINUTES)[number],
+      )
+    ) {
+      throw new ValidationError(
+        "Tempo de higienização da cadeira deve ser 0, 10, 15, 20 ou 30 minutos.",
+      );
+    }
+
     const created: Chair = {
       id: generateUuid("chair"),
       clinic_id: clinicId,
       name: cleanName,
       active: input.active,
+      turnover_minutes: turnoverMinutes,
       created_at: nowIso,
       updated_at: nowIso,
     };
@@ -303,10 +317,22 @@ export class InMemoryDemoDirectoryStore {
       }
     }
 
+    const turnoverMinutes = input.turnover_minutes ?? current.turnover_minutes ?? 0;
+    if (
+      !ALLOWED_CHAIR_TURNOVER_MINUTES.includes(
+        turnoverMinutes as (typeof ALLOWED_CHAIR_TURNOVER_MINUTES)[number],
+      )
+    ) {
+      throw new ValidationError(
+        "Tempo de higienização da cadeira deve ser 0, 10, 15, 20 ou 30 minutos.",
+      );
+    }
+
     const updated: Chair = {
       ...current,
       name: cleanName,
       active: input.active,
+      turnover_minutes: turnoverMinutes,
       updated_at: nowIso,
     };
     this.chairs[idx] = cloneChair(updated);

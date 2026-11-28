@@ -73,4 +73,60 @@ describe("validation schemas (paciente e responsável)", () => {
     expect(toothFdiSchema.safeParse("16").success).toBe(true);
     expect(toothFdiSchema.safeParse("56").success).toBe(false);
   });
+
+  it("valida campos opcionais de etiquetas, notas rápidas, origem e próximo retorno com retrocompatibilidade", () => {
+    const minimal = patientInputSchema.safeParse({
+      full_name: "Carlos Eduardo",
+      birth_date: "1988-05-10",
+      phone_e164: "91987654321",
+    });
+    expect(minimal.success).toBe(true);
+    if (minimal.success) {
+      expect(minimal.data.tags).toBeUndefined();
+      expect(minimal.data.quick_notes).toBeUndefined();
+      expect(minimal.data.referral_source).toBeUndefined();
+      expect(minimal.data.next_recall_date).toBeUndefined();
+    }
+
+    const enriched = patientInputSchema.safeParse({
+      full_name: "Fernanda Costa",
+      birth_date: "1992-07-15",
+      phone_e164: "(91) 98765-1111",
+      tags: ["ortodontia", "prioridade", "ortodontia"],
+      quick_notes: "  Prefere horários pela manhã.  ",
+      referral_source: "  Indicação  ",
+      next_recall_date: "2027-01-20",
+    });
+    expect(enriched.success).toBe(true);
+    if (enriched.success) {
+      expect(enriched.data.tags).toEqual(["ortodontia", "prioridade"]);
+      expect(enriched.data.quick_notes).toBe("Prefere horários pela manhã.");
+      expect(enriched.data.referral_source).toBe("Indicação");
+      expect(enriched.data.next_recall_date).toBe("2027-01-20");
+    }
+
+    const invalidDate = patientInputSchema.safeParse({
+      full_name: "Fernanda Costa",
+      birth_date: "1992-07-15",
+      phone_e164: "91987651111",
+      next_recall_date: "2026-02-30",
+    });
+    expect(invalidDate.success).toBe(false);
+
+    const invalidTag = patientInputSchema.safeParse({
+      full_name: "Fernanda Costa",
+      birth_date: "1992-07-15",
+      phone_e164: "91987651111",
+      tags: ["alergia_grave" as never],
+    });
+    expect(invalidTag.success).toBe(false);
+
+    const tooLongNotes = patientInputSchema.safeParse({
+      full_name: "Fernanda Costa",
+      birth_date: "1992-07-15",
+      phone_e164: "91987651111",
+      quick_notes: "a".repeat(1001),
+    });
+    expect(tooLongNotes.success).toBe(false);
+  });
 });

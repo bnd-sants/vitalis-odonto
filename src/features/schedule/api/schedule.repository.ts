@@ -5,18 +5,18 @@ import type {
   ID,
   LocalDate,
   Patient,
+  ScheduleBlock,
   User,
 } from "@/shared/types/domain";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/shared/api/client";
 import { DEMO_CHAIRS, sharedDemoDirectoryStore } from "@/shared/api/demo-directory-store";
 import { canManageAppointment, hasPermission } from "@/features/auth";
-
-export { DEMO_CHAIRS };
 import { patientsRepository } from "@/features/patients";
 import {
   canRecordArrival,
   canRescheduleAppointment,
   canTransitionAppointmentStatus,
+  expandScheduleBlocksForRange,
   findScheduleConflict,
   isOccupyingStatus,
 } from "@/features/schedule/lib/schedule-rules";
@@ -27,6 +27,12 @@ import {
   type AppointmentCreateInput,
   type AppointmentRescheduleInput,
 } from "@/features/schedule/schemas/appointment.schema";
+import {
+  scheduleBlockCreateInputSchema,
+  type ScheduleBlockCreateInput,
+} from "@/features/schedule/schemas/schedule-block.schema";
+
+export { DEMO_CHAIRS };
 
 export interface ScheduleActor {
   user: Pick<User, "id" | "clinic_id" | "roles" | "cro" | "active">;
@@ -38,6 +44,12 @@ export interface ScheduleListParams {
   dentistId?: ID;
   chairId?: ID;
   status?: AppointmentStatus | "occupying";
+}
+
+export interface ScheduleBlockListParams {
+  fromDate?: LocalDate;
+  toDate?: LocalDate;
+  includeInactive?: boolean;
 }
 
 export interface ScheduleRepository {
@@ -57,21 +69,29 @@ export interface ScheduleRepository {
   ): Promise<Appointment>;
   recordArrival(actor: ScheduleActor, id: ID): Promise<Appointment>;
   markWhatsAppClicked(actor: ScheduleActor, id: ID): Promise<Appointment>;
+  listBlocks(actor: ScheduleActor, params?: ScheduleBlockListParams): Promise<ScheduleBlock[]>;
+  createBlock(actor: ScheduleActor, input: ScheduleBlockCreateInput): Promise<ScheduleBlock>;
+  deactivateBlock(actor: ScheduleActor, id: ID): Promise<ScheduleBlock>;
 }
 
 function cloneAppointment(appointment: Appointment): Appointment {
   return { ...appointment };
 }
 
-function generateUuid(): ID {
+function cloneScheduleBlock(block: ScheduleBlock): ScheduleBlock {
+  return { ...block };
+}
+
+function generateUuid(prefix = "apt"): ID {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }
-  return `apt-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
+  return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
 }
 
 export interface InMemoryScheduleRepositoryOptions {
   initialAppointments?: Appointment[];
+  initialBlocks?: ScheduleBlock[];
   chairs?: Chair[];
   users?: User[];
   getPatientById?: (actor: ScheduleActor, patientId: ID) => Promise<Patient | null>;
@@ -81,6 +101,7 @@ export interface InMemoryScheduleRepositoryOptions {
 
 export class InMemoryScheduleRepository implements ScheduleRepository {
   private records: Appointment[];
+  private blocks: ScheduleBlock[];
   private readonly injectedChairs: Chair[] | null;
   private readonly injectedUsers: User[] | null;
   private readonly getPatientById: (actor: ScheduleActor, patientId: ID) => Promise<Patient | null>;
@@ -90,6 +111,7 @@ export class InMemoryScheduleRepository implements ScheduleRepository {
 
   constructor(options: InMemoryScheduleRepositoryOptions = {}) {
     this.records = (options.initialAppointments ?? []).map(cloneAppointment);
+    this.blocks = (options.initialBlocks ?? []).map(cloneScheduleBlock);
     this.injectedChairs = options.chairs ? options.chairs.map((c) => ({ ...c })) : null;
     this.injectedUsers = options.users
       ? options.users.map((u) => ({ ...u, roles: [...u.roles] }))
@@ -146,6 +168,12 @@ export class InMemoryScheduleRepository implements ScheduleRepository {
       return this.injectedChairs.filter((c) => c.clinic_id === clinicId);
     }
     return sharedDemoDirectoryStore.listChairs(clinicId);
+  }
+
+  private getChairTurnoverById(clinicId: ID): Map<ID, number> {
+    return new Map(
+      this.getDirectoryChairs(clinicId).map((chair) => [chair.id, chair.turnover_minutes ?? 0]),
+    );
   }
 
   private getDirectoryUsers(clinicId: ID): User[] {
@@ -261,6 +289,10 @@ export class InMemoryScheduleRepository implements ScheduleRepository {
           ends_at: data.ends_at,
         },
         this.records,
+        {
+          chairTurnoverById: this.getChairTurnoverById(clinicId),
+          blocks: this.blocks,
+        },
       );
       if (conflict.hasConflict) {
         throw new ConflictError(conflict.message ?? "Conflito de horário detectado.");
@@ -268,7 +300,7 @@ export class InMemoryScheduleRepository implements ScheduleRepository {
 
       const nowIso = this.nowProvider().toISOString();
       const created: Appointment = {
-        id: generateUuid(),
+        id: generateUuid("apt"),
         clinic_id: clinicId,
         created_by: actor.user.id,
         patient_id: data.patient_id,
@@ -337,6 +369,10 @@ export class InMemoryScheduleRepository implements ScheduleRepository {
           excludeAppointmentId: id,
         },
         this.records,
+        {
+          chairTurnoverById: this.getChairTurnoverById(clinicId),
+          blocks: this.blocks,
+        },
       );
       if (conflict.hasConflict) {
         throw new ConflictError(conflict.message ?? "Conflito de horário detectado na remarcação.");
@@ -455,6 +491,137 @@ export class InMemoryScheduleRepository implements ScheduleRepository {
 
       this.records[index] = cloneAppointment(updated);
       return cloneAppointment(updated);
+    });
+  }
+
+  async listBlocks(
+    actor: ScheduleActor,
+    params?: ScheduleBlockListParams,
+  ): Promise<ScheduleBlock[]> {
+    this.assertCanViewSchedule(actor);
+    const clinicId = actor.user.clinic_id;
+    const includeInactive = params?.includeInactive === true;
+
+    return this.blocks
+      .filter((block) => {
+        if (block.clinic_id !== clinicId) return false;
+        if (!includeInactive && !block.active) return false;
+
+        if (params?.fromDate && params?.toDate) {
+          const probeBlock = includeInactive ? { ...block, active: true } : block;
+          return (
+            expandScheduleBlocksForRange([probeBlock], params.fromDate, params.toDate).length > 0
+          );
+        }
+
+        const startDate = utcIsoToLocalParts(block.starts_at).date;
+        const endDate = utcIsoToLocalParts(block.ends_at).date;
+
+        if (params?.toDate && startDate > params.toDate) {
+          return false;
+        }
+        if (params?.fromDate) {
+          if (block.recurrence === "none" && endDate < params.fromDate) {
+            return false;
+          }
+          if (
+            block.recurrence !== "none" &&
+            block.recurrence_until &&
+            block.recurrence_until < params.fromDate
+          ) {
+            return false;
+          }
+        }
+
+        return true;
+      })
+      .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))
+      .map(cloneScheduleBlock);
+  }
+
+  async createBlock(actor: ScheduleActor, input: ScheduleBlockCreateInput): Promise<ScheduleBlock> {
+    this.assertCanViewSchedule(actor);
+
+    const parsed = scheduleBlockCreateInputSchema.safeParse(input);
+    if (!parsed.success) {
+      throw new ValidationError(
+        parsed.error.issues[0]?.message ?? "Dados do bloqueio de horário inválidos.",
+      );
+    }
+    const data = parsed.data;
+    const clinicId = actor.user.clinic_id;
+
+    if (!hasPermission(actor.user, "schedule:manage_all")) {
+      const canManageOwn =
+        hasPermission(actor.user, "schedule:manage_own") &&
+        Boolean(data.dentist_id) &&
+        data.dentist_id === actor.user.id;
+      if (!canManageOwn) {
+        throw new ForbiddenError("Dentistas podem criar bloqueios apenas na própria agenda.");
+      }
+    }
+
+    return this.withClinicTransaction(clinicId, async () => {
+      if (data.dentist_id) {
+        this.assertValidDentist(clinicId, data.dentist_id);
+      }
+      if (data.chair_id) {
+        this.assertValidChair(clinicId, data.chair_id);
+      }
+
+      const nowIso = this.nowProvider().toISOString();
+      const created: ScheduleBlock = {
+        id: generateUuid("blk"),
+        clinic_id: clinicId,
+        created_by: actor.user.id,
+        dentist_id: data.dentist_id,
+        chair_id: data.chair_id,
+        title: data.title,
+        notes: data.notes,
+        starts_at: data.starts_at,
+        ends_at: data.ends_at,
+        recurrence: data.recurrence,
+        recurrence_until: data.recurrence === "none" ? undefined : data.recurrence_until,
+        color_tone: data.color_tone,
+        active: true,
+        created_at: nowIso,
+        updated_at: nowIso,
+      };
+
+      this.blocks.push(cloneScheduleBlock(created));
+      return cloneScheduleBlock(created);
+    });
+  }
+
+  async deactivateBlock(actor: ScheduleActor, id: ID): Promise<ScheduleBlock> {
+    this.assertCanViewSchedule(actor);
+    const clinicId = actor.user.clinic_id;
+
+    return this.withClinicTransaction(clinicId, async () => {
+      const index = this.blocks.findIndex((b) => b.id === id && b.clinic_id === clinicId);
+      if (index === -1) {
+        throw new NotFoundError("Bloqueio de horário não encontrado nesta clínica.");
+      }
+
+      const current = this.blocks[index];
+      if (!hasPermission(actor.user, "schedule:manage_all")) {
+        const canDeactivateOwn =
+          hasPermission(actor.user, "schedule:manage_own") &&
+          Boolean(current.dentist_id) &&
+          current.dentist_id === actor.user.id;
+        if (!canDeactivateOwn) {
+          throw new ForbiddenError("Sem permissão para desativar este bloqueio de horário.");
+        }
+      }
+
+      const updated: ScheduleBlock = {
+        ...current,
+        active: false,
+        updated_at: this.nowProvider().toISOString(),
+      };
+
+      this.blocks[index] = cloneScheduleBlock(updated);
+      return cloneScheduleBlock(updated);
     });
   }
 }

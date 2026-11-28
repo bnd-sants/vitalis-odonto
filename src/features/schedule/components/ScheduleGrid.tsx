@@ -1,16 +1,32 @@
 import { useMemo } from "react";
-import { Plus, UserCheck } from "lucide-react";
-import type { Appointment, Chair, ID, LocalDate, Patient, User } from "@/shared/types/domain";
+import { CalendarOff, Plus, Repeat, Sparkles, UserCheck, X } from "lucide-react";
+import type {
+  Appointment,
+  Chair,
+  ID,
+  LocalDate,
+  Patient,
+  ScheduleBlock,
+  ScheduleBlockTone,
+  User,
+} from "@/shared/types/domain";
 import { cn } from "@/lib/utils";
 import { StatusPill } from "@/shared/components/StatusPill";
+import {
+  expandScheduleBlocksForRange,
+  isOccupyingStatus,
+  type ExpandedScheduleBlock,
+} from "@/features/schedule/lib/schedule-rules";
 import {
   GRID_SLOTS,
   GRID_START_HOUR,
   SLOT_STEP_MIN,
+  addMinutesToUtcIso,
   formatIsoTimeBR,
   formatLocalDateShortWeekdayBR,
   getDurationMinutes,
   getWeekDates,
+  localDateTimeToUtcIso,
   utcIsoToLocalParts,
 } from "@/features/schedule/lib/schedule-time";
 
@@ -23,11 +39,18 @@ interface ScheduleGridProps {
   selectedDate: LocalDate;
   todayDate: LocalDate;
   appointments: Appointment[];
+  blocks?: readonly ScheduleBlock[];
   dentists: User[];
   chairs: Chair[];
   patientsById: ReadonlyMap<ID, Patient>;
   dentistsById: ReadonlyMap<ID, User>;
   chairsById: ReadonlyMap<ID, Chair>;
+  dentistFilter?: string;
+  chairFilter?: string;
+  dimPastSlots?: boolean;
+  now?: Date;
+  canDeactivateBlock?: (block: ScheduleBlock) => boolean;
+  onDeactivateBlock?: (block: ScheduleBlock) => void;
   onSelectAppointment: (appointment: Appointment) => void;
   onCreateAtSlot: (prefill: {
     date: LocalDate;
@@ -42,12 +65,28 @@ const MIN_CARD_HEIGHT_PX = 32;
 const TIMELINE_START_MIN = GRID_START_HOUR * 60;
 const TIMELINE_TOTAL_HEIGHT = GRID_SLOTS.length * SLOT_HEIGHT_PX;
 
+const HATCHED_BG_STYLE = {
+  backgroundImage:
+    "repeating-linear-gradient(-45deg, transparent, transparent 6px, rgba(71, 85, 105, 0.11) 6px, rgba(71, 85, 105, 0.11) 12px)",
+} as const;
+
+const TURNOVER_HATCHED_BG_STYLE = {
+  backgroundImage:
+    "repeating-linear-gradient(-45deg, transparent, transparent 4px, rgba(14, 165, 233, 0.12) 4px, rgba(14, 165, 233, 0.12) 8px)",
+} as const;
+
 interface PositionedAppointment {
   appointment: Appointment;
   topPx: number;
   heightPx: number;
   laneIndex: number;
   laneCount: number;
+}
+
+interface PositionedBlock {
+  occurrence: ExpandedScheduleBlock;
+  topPx: number;
+  heightPx: number;
 }
 
 function layoutColumnAppointments(items: Appointment[]): PositionedAppointment[] {
@@ -110,6 +149,26 @@ function layoutColumnAppointments(items: Appointment[]): PositionedAppointment[]
   });
 }
 
+function layoutColumnBlocks(occurrences: ExpandedScheduleBlock[]): PositionedBlock[] {
+  return occurrences.map((occurrence) => {
+    const startLocal = utcIsoToLocalParts(occurrence.starts_at);
+    const durationMin = Math.max(15, getDurationMinutes(occurrence.starts_at, occurrence.ends_at));
+    const offsetMin = Math.max(0, startLocal.minutesFromMidnight - TIMELINE_START_MIN);
+    const topPx = Math.min(
+      TIMELINE_TOTAL_HEIGHT - MIN_CARD_HEIGHT_PX,
+      Math.round((offsetMin / SLOT_STEP_MIN) * SLOT_HEIGHT_PX),
+    );
+    const heightPx = Math.max(
+      MIN_CARD_HEIGHT_PX,
+      Math.min(
+        TIMELINE_TOTAL_HEIGHT - topPx - 4,
+        Math.round((durationMin / SLOT_STEP_MIN) * SLOT_HEIGHT_PX) - 4,
+      ),
+    );
+    return { occurrence, topPx, heightPx };
+  });
+}
+
 function getCardToneClass(status: Appointment["status"]): string {
   switch (status) {
     case "confirmado":
@@ -127,20 +186,78 @@ function getCardToneClass(status: Appointment["status"]): string {
   }
 }
 
+function getBlockToneClass(tone: ScheduleBlockTone): string {
+  switch (tone) {
+    case "amber":
+      return "border-amber-300 bg-amber-50/80 text-amber-950";
+    case "blue":
+      return "border-blue-300 bg-blue-50/80 text-blue-950";
+    case "rose":
+      return "border-rose-300 bg-rose-50/80 text-rose-950";
+    case "emerald":
+      return "border-emerald-300 bg-emerald-50/80 text-emerald-950";
+    default:
+      return "border-slate-300 bg-slate-100/80 text-slate-900";
+  }
+}
+
+function getBlockScopeLabel(
+  occ: ExpandedScheduleBlock,
+  dentistsById: ReadonlyMap<ID, User>,
+  chairsById: ReadonlyMap<ID, Chair>,
+): string {
+  if (!occ.dentist_id && !occ.chair_id) {
+    return "Clínica inteira";
+  }
+  const parts: string[] = [];
+  if (occ.dentist_id) {
+    parts.push(dentistsById.get(occ.dentist_id)?.full_name ?? "Dentista");
+  }
+  if (occ.chair_id) {
+    parts.push(chairsById.get(occ.chair_id)?.name ?? "Cadeira");
+  }
+  return parts.join(" · ");
+}
+
 export function ScheduleGrid({
   viewMode,
   groupBy,
   selectedDate,
   todayDate,
   appointments,
+  blocks = [],
   dentists,
   chairs,
   patientsById,
   dentistsById,
   chairsById,
+  dentistFilter = "all",
+  chairFilter = "all",
+  dimPastSlots = false,
+  now,
+  canDeactivateBlock,
+  onDeactivateBlock,
   onSelectAppointment,
   onCreateAtSlot,
 }: ScheduleGridProps) {
+  const nowMs = (now ?? new Date()).getTime();
+  const weekDates = useMemo(() => getWeekDates(selectedDate), [selectedDate]);
+  const rangeFrom = viewMode === "day" ? selectedDate : weekDates[0];
+  const rangeTo = viewMode === "day" ? selectedDate : weekDates[6];
+
+  const expandedBlocks = useMemo(() => {
+    const raw = expandScheduleBlocksForRange(blocks, rangeFrom, rangeTo);
+    return raw.filter((occ) => {
+      if (dentistFilter !== "all" && occ.dentist_id && occ.dentist_id !== dentistFilter) {
+        return false;
+      }
+      if (chairFilter !== "all" && occ.chair_id && occ.chair_id !== chairFilter) {
+        return false;
+      }
+      return true;
+    });
+  }, [blocks, rangeFrom, rangeTo, dentistFilter, chairFilter]);
+
   const columns = useMemo(() => {
     if (groupBy === "dentist") {
       return dentists.map((d) => ({
@@ -152,7 +269,10 @@ export function ScheduleGrid({
     return chairs.map((c) => ({
       id: c.id,
       title: c.name,
-      subtitle: "Cadeira ativa",
+      subtitle:
+        c.turnover_minutes && c.turnover_minutes > 0
+          ? `Cadeira ativa · Higienização ${c.turnover_minutes} min`
+          : "Cadeira ativa",
     }));
   }, [groupBy, dentists, chairs]);
 
@@ -169,7 +289,21 @@ export function ScheduleGrid({
     return map;
   }, [appointments, columns, groupBy, selectedDate]);
 
-  const weekDates = useMemo(() => getWeekDates(selectedDate), [selectedDate]);
+  const dayBlocksByCol = useMemo(() => {
+    const map = new Map<string, PositionedBlock[]>();
+    const dayBlocks = expandedBlocks.filter((occ) => occ.date === selectedDate);
+    for (const col of columns) {
+      const colBlocks = dayBlocks.filter((occ) => {
+        if (!occ.dentist_id && !occ.chair_id) return true;
+        if (groupBy === "dentist") {
+          return occ.dentist_id === col.id;
+        }
+        return occ.chair_id === col.id;
+      });
+      map.set(col.id, layoutColumnBlocks(colBlocks));
+    }
+    return map;
+  }, [expandedBlocks, columns, groupBy, selectedDate]);
 
   if (viewMode === "week") {
     return (
@@ -178,10 +312,12 @@ export function ScheduleGrid({
           {weekDates.map((dayDate) => {
             const { weekday, dayMonth } = formatLocalDateShortWeekdayBR(dayDate);
             const isToday = dayDate === todayDate;
+            const isPastDay = dayDate < todayDate;
             const dayItems = appointments
               .filter((appt) => utcIsoToLocalParts(appt.starts_at).date === dayDate)
               .slice()
               .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime());
+            const dayBlocks = expandedBlocks.filter((occ) => occ.date === dayDate);
 
             return (
               <div key={dayDate} className="flex min-h-[420px] flex-col">
@@ -189,6 +325,7 @@ export function ScheduleGrid({
                   className={cn(
                     "flex items-center justify-between border-b border-border px-3 py-2.5",
                     isToday ? "bg-primary-50" : "bg-muted/30",
+                    dimPastSlots && isPastDay && "opacity-60",
                   )}
                 >
                   <div>
@@ -215,7 +352,48 @@ export function ScheduleGrid({
                 </div>
 
                 <div className="flex-1 space-y-2 p-2">
-                  {dayItems.length === 0 ? (
+                  {dayBlocks.map((occ) => {
+                    const allowDeactivate = canDeactivateBlock?.(occ.block) ?? false;
+                    return (
+                      <div
+                        key={occ.occurrenceKey}
+                        data-schedule-block={occ.blockId}
+                        style={HATCHED_BG_STYLE}
+                        className={cn(
+                          "rounded-lg border border-dashed p-2 text-left text-xs",
+                          getBlockToneClass(occ.color_tone),
+                        )}
+                      >
+                        <div className="flex items-start justify-between gap-1">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1 font-semibold">
+                              <CalendarOff className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span className="truncate">{occ.title}</span>
+                            </div>
+                            <div className="mt-0.5 text-[11px] opacity-85">
+                              {formatIsoTimeBR(occ.starts_at)}–{formatIsoTimeBR(occ.ends_at)}
+                            </div>
+                            <div className="truncate text-[10px] opacity-80">
+                              {getBlockScopeLabel(occ, dentistsById, chairsById)}
+                            </div>
+                          </div>
+                          {allowDeactivate && onDeactivateBlock ? (
+                            <button
+                              type="button"
+                              onClick={() => onDeactivateBlock(occ.block)}
+                              aria-label={`Desativar bloqueio ${occ.title}`}
+                              title="Desativar bloqueio"
+                              className="shrink-0 rounded p-0.5 transition-colors hover:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {dayItems.length === 0 && dayBlocks.length === 0 ? (
                     <p className="py-6 text-center text-xs text-muted-foreground">
                       Sem agendamentos
                     </p>
@@ -225,42 +403,63 @@ export function ScheduleGrid({
                       const dentist = dentistsById.get(appt.dentist_id);
                       const chair = chairsById.get(appt.chair_id);
                       const durationMin = getDurationMinutes(appt.starts_at, appt.ends_at);
+                      const turnoverMin =
+                        isOccupyingStatus(appt.status) && chair?.turnover_minutes
+                          ? chair.turnover_minutes
+                          : 0;
+                      const isPast = Date.parse(appt.ends_at) <= nowMs;
+
                       return (
-                        <button
-                          key={appt.id}
-                          type="button"
-                          onClick={() => onSelectAppointment(appt)}
-                          className={cn(
-                            "w-full rounded-lg border p-2 text-left transition-shadow hover:shadow-sm",
-                            getCardToneClass(appt.status),
-                          )}
-                        >
-                          <div className="flex items-center justify-between gap-1 text-[11px] font-semibold text-text-strong">
-                            <span>
-                              {formatIsoTimeBR(appt.starts_at)} ({durationMin}m)
-                            </span>
-                            {appt.arrived_at && (
-                              <UserCheck
-                                className="h-3.5 w-3.5 text-success-700"
-                                aria-label="Paciente chegou"
-                              />
-                            )}
-                          </div>
-                          <div
+                        <div key={appt.id} className="space-y-1">
+                          <button
+                            type="button"
+                            onClick={() => onSelectAppointment(appt)}
+                            data-past={isPast ? "true" : undefined}
+                            data-dimmed={dimPastSlots && isPast ? "true" : undefined}
                             className={cn(
-                              "mt-0.5 truncate text-xs font-medium text-text-strong",
-                              appt.status === "cancelado" && "line-through",
+                              "w-full rounded-lg border p-2 text-left transition-shadow hover:shadow-sm",
+                              getCardToneClass(appt.status),
+                              dimPastSlots && isPast && "opacity-45 hover:opacity-80",
                             )}
                           >
-                            {patient?.full_name ?? "Paciente"}
-                          </div>
-                          <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                            {dentist?.full_name ?? "Dentista"} · {chair?.name ?? "Cadeira"}
-                          </div>
-                          <div className="mt-1.5">
-                            <StatusPill status={appt.status} className="px-2 py-0 text-[10px]" />
-                          </div>
-                        </button>
+                            <div className="flex items-center justify-between gap-1 text-[11px] font-semibold text-text-strong">
+                              <span>
+                                {formatIsoTimeBR(appt.starts_at)} ({durationMin}m)
+                              </span>
+                              {appt.arrived_at && (
+                                <UserCheck
+                                  className="h-3.5 w-3.5 text-success-700"
+                                  aria-label="Paciente chegou"
+                                />
+                              )}
+                            </div>
+                            <div
+                              className={cn(
+                                "mt-0.5 truncate text-xs font-medium text-text-strong",
+                                appt.status === "cancelado" && "line-through",
+                              )}
+                            >
+                              {patient?.full_name ?? "Paciente"}
+                            </div>
+                            <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                              {dentist?.full_name ?? "Dentista"} · {chair?.name ?? "Cadeira"}
+                            </div>
+                            <div className="mt-1.5">
+                              <StatusPill status={appt.status} className="px-2 py-0 text-[10px]" />
+                            </div>
+                          </button>
+
+                          {turnoverMin > 0 ? (
+                            <div
+                              data-turnover-for={appt.id}
+                              style={TURNOVER_HATCHED_BG_STYLE}
+                              className="flex items-center gap-1 rounded border border-dashed border-sky-300/80 bg-sky-50/70 px-2 py-0.5 text-[10px] font-medium text-sky-900"
+                            >
+                              <Sparkles className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                              <span className="truncate">Higienização · {turnoverMin} min</span>
+                            </div>
+                          ) : null}
+                        </div>
                       );
                     })
                   )}
@@ -314,36 +513,114 @@ export function ScheduleGrid({
         </div>
 
         {/* Colunas de dentista ou cadeira */}
-        {columns.map((col) => {
+        {columns.map((col, colIdx) => {
           const positioned = dayAppointmentsByCol.get(col.id) ?? [];
+          const positionedBlocks = dayBlocksByCol.get(col.id) ?? [];
+
           return (
             <div
               key={col.id}
               style={{ height: TIMELINE_TOTAL_HEIGHT }}
               className="relative border-r border-border last:border-r-0"
             >
-              {GRID_SLOTS.map((slot) => (
-                <button
-                  key={slot}
-                  type="button"
-                  style={{ height: SLOT_HEIGHT_PX }}
-                  onClick={() =>
-                    onCreateAtSlot({
-                      date: selectedDate,
-                      startTime: slot,
-                      ...(groupBy === "dentist" ? { dentistId: col.id } : { chairId: col.id }),
-                    })
-                  }
-                  aria-label={`Novo agendamento para ${col.title} às ${slot}`}
-                  className="group flex w-full items-center justify-center border-b border-border/70 transition-colors last:border-b-0 hover:bg-primary-50/40 focus-visible:bg-primary-50/50"
-                >
-                  <Plus
-                    className="h-4 w-4 text-primary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-                    aria-hidden="true"
-                  />
-                </button>
-              ))}
+              {GRID_SLOTS.map((slot) => {
+                const slotStartIso = localDateTimeToUtcIso(selectedDate, slot);
+                const slotEndIso = addMinutesToUtcIso(slotStartIso, SLOT_STEP_MIN);
+                const isSlotPast = Date.parse(slotEndIso) <= nowMs;
 
+                return (
+                  <button
+                    key={slot}
+                    type="button"
+                    style={{ height: SLOT_HEIGHT_PX }}
+                    data-past={isSlotPast ? "true" : undefined}
+                    data-dimmed={dimPastSlots && isSlotPast ? "true" : undefined}
+                    onClick={() =>
+                      onCreateAtSlot({
+                        date: selectedDate,
+                        startTime: slot,
+                        ...(groupBy === "dentist" ? { dentistId: col.id } : { chairId: col.id }),
+                      })
+                    }
+                    aria-label={`Novo agendamento para ${col.title} às ${slot}`}
+                    className={cn(
+                      "group flex w-full items-center justify-center border-b border-border/70 transition-colors last:border-b-0 hover:bg-primary-50/40 focus-visible:bg-primary-50/50",
+                      dimPastSlots && isSlotPast && "bg-muted/35 opacity-50",
+                    )}
+                  >
+                    <Plus
+                      className="h-4 w-4 text-primary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                      aria-hidden="true"
+                    />
+                  </button>
+                );
+              })}
+
+              {/* Bloqueios de horário hachurados */}
+              {positionedBlocks.map(({ occurrence, topPx, heightPx }) => {
+                const allowDeactivate = canDeactivateBlock?.(occurrence.block) ?? false;
+                const isClinicWide = !occurrence.dentist_id && !occurrence.chair_id;
+                const showDeactivateHere = allowDeactivate && (!isClinicWide || colIdx === 0);
+                const isCompact = heightPx < 56;
+
+                return (
+                  <div
+                    key={`${col.id}-${occurrence.occurrenceKey}`}
+                    data-schedule-block={occurrence.blockId}
+                    style={{
+                      ...HATCHED_BG_STYLE,
+                      top: topPx + 2,
+                      height: heightPx,
+                      left: "4px",
+                      width: "calc(100% - 8px)",
+                    }}
+                    className={cn(
+                      "absolute z-[5] flex flex-col justify-between overflow-hidden rounded-lg border border-dashed px-2.5 py-1.5 text-left",
+                      getBlockToneClass(occurrence.color_tone),
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-1.5">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1 text-xs font-semibold">
+                          <CalendarOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span className="truncate">{occurrence.title}</span>
+                          {occurrence.recurrence !== "none" ? (
+                            <Repeat
+                              className="h-3 w-3 shrink-0 opacity-75"
+                              aria-label={
+                                occurrence.recurrence === "daily"
+                                  ? "Bloqueio diário"
+                                  : "Bloqueio semanal"
+                              }
+                            />
+                          ) : null}
+                        </div>
+                        <div className="truncate text-[11px] opacity-85">
+                          {formatIsoTimeBR(occurrence.starts_at)}–
+                          {formatIsoTimeBR(occurrence.ends_at)}
+                          {!isCompact
+                            ? ` · ${getBlockScopeLabel(occurrence, dentistsById, chairsById)}`
+                            : ""}
+                        </div>
+                      </div>
+
+                      {showDeactivateHere && onDeactivateBlock ? (
+                        <button
+                          type="button"
+                          onClick={() => onDeactivateBlock(occurrence.block)}
+                          aria-label={`Desativar bloqueio ${occurrence.title}`}
+                          className="inline-flex shrink-0 items-center gap-0.5 rounded border border-current/20 bg-white/70 px-1.5 py-0.5 text-[10px] font-semibold transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <X className="h-3 w-3" aria-hidden="true" />
+                          <span>Desativar</span>
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {/* Consultas e faixas sutis de higienização (turnover) */}
               {positioned.map(({ appointment, topPx, heightPx, laneIndex, laneCount }) => {
                 const patient = patientsById.get(appointment.patient_id);
                 const dentist = dentistsById.get(appointment.dentist_id);
@@ -353,62 +630,62 @@ export function ScheduleGrid({
                 const leftPct = laneIndex * widthPct;
                 const isSingleRow = heightPx < 48;
                 const isCompactTwoRow = heightPx >= 48 && heightPx < 76;
+                const isPast = Date.parse(appointment.ends_at) <= nowMs;
+
+                const turnoverMin =
+                  isOccupyingStatus(appointment.status) && chair?.turnover_minutes
+                    ? chair.turnover_minutes
+                    : 0;
+                const endLocal = utcIsoToLocalParts(appointment.ends_at);
+                const turnoverTopPx = Math.round(
+                  ((endLocal.minutesFromMidnight - TIMELINE_START_MIN) / SLOT_STEP_MIN) *
+                    SLOT_HEIGHT_PX,
+                );
+                const turnoverHeightPx =
+                  turnoverMin > 0 && turnoverTopPx < TIMELINE_TOTAL_HEIGHT
+                    ? Math.max(
+                        18,
+                        Math.min(
+                          TIMELINE_TOTAL_HEIGHT - turnoverTopPx - 2,
+                          Math.round((turnoverMin / SLOT_STEP_MIN) * SLOT_HEIGHT_PX) - 2,
+                        ),
+                      )
+                    : 0;
 
                 return (
-                  <button
-                    key={appointment.id}
-                    type="button"
-                    onClick={() => onSelectAppointment(appointment)}
-                    style={{
-                      top: topPx + 2,
-                      height: heightPx,
-                      left: `calc(${leftPct}% + 4px)`,
-                      width: `calc(${widthPct}% - 8px)`,
-                    }}
-                    className={cn(
-                      "absolute z-10 flex flex-col overflow-hidden rounded-lg border px-2.5 text-left shadow-xs transition-shadow hover:z-20 hover:shadow-md",
-                      isSingleRow
-                        ? "justify-center py-0.5"
-                        : isCompactTwoRow
-                          ? "justify-center gap-0.5 py-1"
-                          : "justify-between py-1.5",
-                      getCardToneClass(appointment.status),
-                    )}
-                  >
-                    {isSingleRow ? (
-                      <div className="flex w-full min-w-0 items-center justify-between gap-1.5">
-                        <span
-                          className={cn(
-                            "truncate text-xs font-semibold text-text-strong",
-                            appointment.status === "cancelado" && "line-through",
-                          )}
-                        >
-                          {patient?.full_name ?? "Paciente"} ·{" "}
-                          {formatIsoTimeBR(appointment.starts_at)}
-                        </span>
-                        <div className="flex shrink-0 items-center gap-1">
-                          {appointment.arrived_at && (
-                            <UserCheck
-                              className="h-3.5 w-3.5 shrink-0 text-success-700"
-                              aria-label="Chegada registrada"
-                            />
-                          )}
-                          <StatusPill
-                            status={appointment.status}
-                            className="px-1.5 py-0 text-[10px] leading-4"
-                          />
-                        </div>
-                      </div>
-                    ) : isCompactTwoRow ? (
-                      <>
+                  <div key={appointment.id}>
+                    <button
+                      type="button"
+                      onClick={() => onSelectAppointment(appointment)}
+                      data-past={isPast ? "true" : undefined}
+                      data-dimmed={dimPastSlots && isPast ? "true" : undefined}
+                      style={{
+                        top: topPx + 2,
+                        height: heightPx,
+                        left: `calc(${leftPct}% + 4px)`,
+                        width: `calc(${widthPct}% - 8px)`,
+                      }}
+                      className={cn(
+                        "absolute z-10 flex flex-col overflow-hidden rounded-lg border px-2.5 text-left shadow-xs transition-shadow hover:z-20 hover:shadow-md",
+                        isSingleRow
+                          ? "justify-center py-0.5"
+                          : isCompactTwoRow
+                            ? "justify-center gap-0.5 py-1"
+                            : "justify-between py-1.5",
+                        getCardToneClass(appointment.status),
+                        dimPastSlots && isPast && "opacity-45 hover:opacity-80",
+                      )}
+                    >
+                      {isSingleRow ? (
                         <div className="flex w-full min-w-0 items-center justify-between gap-1.5">
                           <span
                             className={cn(
-                              "truncate text-xs font-semibold leading-4 text-text-strong",
+                              "truncate text-xs font-semibold text-text-strong",
                               appointment.status === "cancelado" && "line-through",
                             )}
                           >
-                            {patient?.full_name ?? "Paciente"}
+                            {patient?.full_name ?? "Paciente"} ·{" "}
+                            {formatIsoTimeBR(appointment.starts_at)}
                           </span>
                           <div className="flex shrink-0 items-center gap-1">
                             {appointment.arrived_at && (
@@ -419,55 +696,100 @@ export function ScheduleGrid({
                             )}
                             <StatusPill
                               status={appointment.status}
-                              className="px-2 py-0 text-[10px] leading-4"
+                              className="px-1.5 py-0 text-[10px] leading-4"
                             />
                           </div>
                         </div>
-                        <div className="truncate text-[11px] leading-4 text-muted-foreground">
-                          {formatIsoTimeBR(appointment.starts_at)}–
-                          {formatIsoTimeBR(appointment.ends_at)} ({durationMin}m) ·{" "}
-                          {groupBy === "dentist"
-                            ? (chair?.name ?? "Cadeira")
-                            : (dentist?.full_name ?? "Dentista")}
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="min-w-0">
-                          <div className="flex items-center justify-between gap-1.5">
+                      ) : isCompactTwoRow ? (
+                        <>
+                          <div className="flex w-full min-w-0 items-center justify-between gap-1.5">
                             <span
                               className={cn(
-                                "truncate text-xs font-semibold text-text-strong",
+                                "truncate text-xs font-semibold leading-4 text-text-strong",
                                 appointment.status === "cancelado" && "line-through",
                               )}
                             >
                               {patient?.full_name ?? "Paciente"}
                             </span>
-                            {appointment.arrived_at && (
-                              <UserCheck
-                                className="h-3.5 w-3.5 shrink-0 text-success-700"
-                                aria-label="Chegada registrada"
+                            <div className="flex shrink-0 items-center gap-1">
+                              {appointment.arrived_at && (
+                                <UserCheck
+                                  className="h-3.5 w-3.5 shrink-0 text-success-700"
+                                  aria-label="Chegada registrada"
+                                />
+                              )}
+                              <StatusPill
+                                status={appointment.status}
+                                className="px-2 py-0 text-[10px] leading-4"
                               />
-                            )}
+                            </div>
                           </div>
-                          <div className="truncate text-[11px] text-muted-foreground">
+                          <div className="truncate text-[11px] leading-4 text-muted-foreground">
                             {formatIsoTimeBR(appointment.starts_at)}–
                             {formatIsoTimeBR(appointment.ends_at)} ({durationMin}m) ·{" "}
                             {groupBy === "dentist"
                               ? (chair?.name ?? "Cadeira")
                               : (dentist?.full_name ?? "Dentista")}
                           </div>
-                        </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="min-w-0">
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span
+                                className={cn(
+                                  "truncate text-xs font-semibold text-text-strong",
+                                  appointment.status === "cancelado" && "line-through",
+                                )}
+                              >
+                                {patient?.full_name ?? "Paciente"}
+                              </span>
+                              {appointment.arrived_at && (
+                                <UserCheck
+                                  className="h-3.5 w-3.5 shrink-0 text-success-700"
+                                  aria-label="Chegada registrada"
+                                />
+                              )}
+                            </div>
+                            <div className="truncate text-[11px] text-muted-foreground">
+                              {formatIsoTimeBR(appointment.starts_at)}–
+                              {formatIsoTimeBR(appointment.ends_at)} ({durationMin}m) ·{" "}
+                              {groupBy === "dentist"
+                                ? (chair?.name ?? "Cadeira")
+                                : (dentist?.full_name ?? "Dentista")}
+                            </div>
+                          </div>
 
-                        <div className="mt-1">
-                          <StatusPill
-                            status={appointment.status}
-                            className="px-2 py-0 text-[10px]"
-                          />
-                        </div>
-                      </>
-                    )}
-                  </button>
+                          <div className="mt-1">
+                            <StatusPill
+                              status={appointment.status}
+                              className="px-2 py-0 text-[10px]"
+                            />
+                          </div>
+                        </>
+                      )}
+                    </button>
+
+                    {turnoverMin > 0 && turnoverHeightPx > 0 ? (
+                      <div
+                        data-turnover-for={appointment.id}
+                        style={{
+                          ...TURNOVER_HATCHED_BG_STYLE,
+                          top: turnoverTopPx + 1,
+                          height: turnoverHeightPx,
+                          left: `calc(${leftPct}% + 4px)`,
+                          width: `calc(${widthPct}% - 8px)`,
+                        }}
+                        className="pointer-events-none absolute z-[6] flex items-center gap-1 overflow-hidden rounded-md border border-dashed border-sky-300/90 bg-sky-50/75 px-2 text-[10px] font-medium text-sky-900"
+                      >
+                        <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span className="truncate">
+                          Higienização · {turnoverMin} min
+                          {groupBy === "dentist" && chair ? ` (${chair.name})` : ""}
+                        </span>
+                      </div>
+                    ) : null}
+                  </div>
                 );
               })}
             </div>

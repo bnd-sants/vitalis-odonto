@@ -1,4 +1,10 @@
-import type { ID, LocalDate, TransactionKind, TransactionStatus } from "@/shared/types/domain";
+import type {
+  ID,
+  LocalDate,
+  PatientTagCode,
+  TransactionKind,
+  TransactionStatus,
+} from "@/shared/types/domain";
 
 export interface FinanceTransactionFilters {
   status?: TransactionStatus | "all";
@@ -14,8 +20,10 @@ export const queryKeys = {
   },
   patients: {
     all: ["patients"] as const,
-    list: (clinicId: ID, filters?: { search?: string; includeInactive?: boolean }) =>
-      ["patients", clinicId, "list", filters ?? {}] as const,
+    list: (
+      clinicId: ID,
+      filters?: { search?: string; includeInactive?: boolean; tag?: PatientTagCode | "all" },
+    ) => ["patients", clinicId, "list", filters ?? {}] as const,
     detail: (clinicId: ID, patientId: ID) => ["patients", clinicId, "detail", patientId] as const,
   },
   schedule: {
@@ -31,6 +39,8 @@ export const queryKeys = {
         search?: string;
       },
     ) => ["schedule", clinicId, "appointments", filters ?? {}] as const,
+    blocks: (clinicId: ID, filters?: { fromDate?: string; toDate?: string }) =>
+      ["schedule", clinicId, "blocks", filters ?? {}] as const,
     chairs: (clinicId: ID) => ["schedule", clinicId, "chairs"] as const,
     dentists: (clinicId: ID) => ["schedule", clinicId, "dentists"] as const,
   },
