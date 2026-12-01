@@ -51,6 +51,7 @@ export function PatientLayout() {
     { to: "dados", label: "Dados Cadastrais", visible: true },
     { to: "prontuario", label: "Prontuário & Anamnese", visible: canClinical },
     { to: "odontograma", label: "Odontograma", visible: canClinical },
+    { to: "imagens", label: "Exames & Imagens", visible: canClinical },
     { to: "planos", label: "Planos & Orçamentos", visible: canPlans },
     { to: "documentos", label: "Documentos", visible: canDocuments },
   ].filter((tab) => tab.visible);

@@ -4,7 +4,6 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Info, LogIn, UserCheck } from "lucide-react";
-import logoAsset from "@/assets/vitalis-logo.png.asset.json";
 import { DEMO_USERS, ROLE_LABELS } from "@/features/auth/api/auth.repository";
 import {
   useLoginMutation,
@@ -80,7 +79,7 @@ export function LoginPage() {
         <div className="flex flex-col items-center text-center">
           <div className="flex items-center gap-3">
             <img
-              src={logoAsset.url}
+              src="/vitalis-logo.svg"
               alt="Vitalis Odonto"
               className="h-12 w-12 object-contain"
               loading="eager"

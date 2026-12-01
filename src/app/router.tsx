@@ -1,42 +1,113 @@
+import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { AppLayout } from "@/app/layouts/AppLayout";
 import { PatientLayout } from "@/app/layouts/PatientLayout";
 import { PrintLayout } from "@/app/layouts/PrintLayout";
 import { NotFoundPage } from "@/app/layouts/NotFoundPage";
-import { LoginPage, RequireAuth, RequirePermission } from "@/features/auth";
-import {
-  PatientFormPage,
-  PatientIndexRedirect,
-  PatientListPage,
-  PatientOverviewPage,
-} from "@/features/patients";
-import { SchedulePage } from "@/features/schedule";
-import { ClinicalRecordPage } from "@/features/clinical";
-import { OdontogramPage } from "@/features/odontogram";
-import {
-  BudgetPrintView,
-  TreatmentPlanDetailPage,
-  TreatmentPlanListPage,
-} from "@/features/treatment-plans";
-import { DocumentPrintView, PatientDocumentsPage } from "@/features/documents";
-import { FinanceDashboardPage } from "@/features/finance";
-import { ProsthesisLabPage } from "@/features/prosthesis";
-import { OpportunitiesPage } from "@/features/opportunities";
-import { SettingsPage } from "@/features/settings";
+import { RequireAuth, RequirePermission } from "@/features/auth";
+import { PatientIndexRedirect } from "@/features/patients";
+
+const LoginPage = lazy(() =>
+  import("@/features/auth/pages/LoginPage").then((m) => ({ default: m.LoginPage })),
+);
+const SchedulePage = lazy(() =>
+  import("@/features/schedule/pages/SchedulePage").then((m) => ({ default: m.SchedulePage })),
+);
+const PatientListPage = lazy(() =>
+  import("@/features/patients/pages/PatientListPage").then((m) => ({ default: m.PatientListPage })),
+);
+const PatientFormPage = lazy(() =>
+  import("@/features/patients/pages/PatientFormPage").then((m) => ({ default: m.PatientFormPage })),
+);
+const PatientOverviewPage = lazy(() =>
+  import("@/features/patients/pages/PatientOverviewPage").then((m) => ({
+    default: m.PatientOverviewPage,
+  })),
+);
+const ClinicalRecordPage = lazy(() =>
+  import("@/features/clinical/pages/ClinicalRecordPage").then((m) => ({
+    default: m.ClinicalRecordPage,
+  })),
+);
+const OdontogramPage = lazy(() =>
+  import("@/features/odontogram/pages/OdontogramPage").then((m) => ({
+    default: m.OdontogramPage,
+  })),
+);
+const PatientImagingPage = lazy(() =>
+  import("@/features/imaging/pages/PatientImagingPage").then((m) => ({
+    default: m.PatientImagingPage,
+  })),
+);
+const TreatmentPlanListPage = lazy(() =>
+  import("@/features/treatment-plans/pages/TreatmentPlanListPage").then((m) => ({
+    default: m.TreatmentPlanListPage,
+  })),
+);
+const TreatmentPlanDetailPage = lazy(() =>
+  import("@/features/treatment-plans/pages/TreatmentPlanDetailPage").then((m) => ({
+    default: m.TreatmentPlanDetailPage,
+  })),
+);
+const BudgetPrintView = lazy(() =>
+  import("@/features/treatment-plans/components/BudgetPrintView").then((m) => ({
+    default: m.BudgetPrintView,
+  })),
+);
+const PatientDocumentsPage = lazy(() =>
+  import("@/features/documents/pages/PatientDocumentsPage").then((m) => ({
+    default: m.PatientDocumentsPage,
+  })),
+);
+const DocumentPrintView = lazy(() =>
+  import("@/features/documents/components/DocumentPrintView").then((m) => ({
+    default: m.DocumentPrintView,
+  })),
+);
+const FinanceDashboardPage = lazy(() =>
+  import("@/features/finance/pages/FinanceDashboardPage").then((m) => ({
+    default: m.FinanceDashboardPage,
+  })),
+);
+const ProsthesisLabPage = lazy(() =>
+  import("@/features/prosthesis/pages/ProsthesisLabPage").then((m) => ({
+    default: m.ProsthesisLabPage,
+  })),
+);
+const OpportunitiesPage = lazy(() =>
+  import("@/features/opportunities/pages/OpportunitiesPage").then((m) => ({
+    default: m.OpportunitiesPage,
+  })),
+);
+const SettingsPage = lazy(() =>
+  import("@/features/settings/pages/SettingsPage").then((m) => ({ default: m.SettingsPage })),
+);
+
+function withSuspense(node: ReactNode) {
+  return (
+    <Suspense
+      fallback={
+        <div className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted-foreground">
+          Carregando módulo...
+        </div>
+      }
+    >
+      {node}
+    </Suspense>
+  );
+}
 
 export const appRouter = createBrowserRouter([
   {
     path: "/login",
-    element: <LoginPage />,
+    element: withSuspense(<LoginPage />),
   },
   {
     path: "/orcamentos/:planId/imprimir",
     element: (
       <RequireAuth>
         <RequirePermission permission="plans:read">
-          <PrintLayout>
-            <BudgetPrintView />
-          </PrintLayout>
+          <PrintLayout>{withSuspense(<BudgetPrintView />)}</PrintLayout>
         </RequirePermission>
       </RequireAuth>
     ),
@@ -46,9 +117,7 @@ export const appRouter = createBrowserRouter([
     element: (
       <RequireAuth>
         <RequirePermission permission="documents:read">
-          <PrintLayout>
-            <DocumentPrintView />
-          </PrintLayout>
+          <PrintLayout>{withSuspense(<DocumentPrintView />)}</PrintLayout>
         </RequirePermission>
       </RequireAuth>
     ),
@@ -69,7 +138,7 @@ export const appRouter = createBrowserRouter([
         path: "agenda",
         element: (
           <RequirePermission permission="schedule:view">
-            <SchedulePage />
+            {withSuspense(<SchedulePage />)}
           </RequirePermission>
         ),
       },
@@ -77,7 +146,7 @@ export const appRouter = createBrowserRouter([
         path: "pacientes",
         element: (
           <RequirePermission permission="patients:read">
-            <PatientListPage />
+            {withSuspense(<PatientListPage />)}
           </RequirePermission>
         ),
       },
@@ -85,7 +154,7 @@ export const appRouter = createBrowserRouter([
         path: "pacientes/novo",
         element: (
           <RequirePermission permission="patients:write">
-            <PatientFormPage />
+            {withSuspense(<PatientFormPage />)}
           </RequirePermission>
         ),
       },
@@ -103,13 +172,13 @@ export const appRouter = createBrowserRouter([
           },
           {
             path: "dados",
-            element: <PatientOverviewPage />,
+            element: withSuspense(<PatientOverviewPage />),
           },
           {
             path: "editar",
             element: (
               <RequirePermission permission="patients:write">
-                <PatientFormPage />
+                {withSuspense(<PatientFormPage />)}
               </RequirePermission>
             ),
           },
@@ -117,7 +186,7 @@ export const appRouter = createBrowserRouter([
             path: "prontuario",
             element: (
               <RequirePermission permission="clinical:access">
-                <ClinicalRecordPage />
+                {withSuspense(<ClinicalRecordPage />)}
               </RequirePermission>
             ),
           },
@@ -125,7 +194,15 @@ export const appRouter = createBrowserRouter([
             path: "odontograma",
             element: (
               <RequirePermission permission="clinical:access">
-                <OdontogramPage />
+                {withSuspense(<OdontogramPage />)}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: "imagens",
+            element: (
+              <RequirePermission permission="clinical:access">
+                {withSuspense(<PatientImagingPage />)}
               </RequirePermission>
             ),
           },
@@ -133,7 +210,7 @@ export const appRouter = createBrowserRouter([
             path: "planos",
             element: (
               <RequirePermission permission="plans:read">
-                <TreatmentPlanListPage />
+                {withSuspense(<TreatmentPlanListPage />)}
               </RequirePermission>
             ),
           },
@@ -141,7 +218,7 @@ export const appRouter = createBrowserRouter([
             path: "planos/:planId",
             element: (
               <RequirePermission permission="plans:read">
-                <TreatmentPlanDetailPage />
+                {withSuspense(<TreatmentPlanDetailPage />)}
               </RequirePermission>
             ),
           },
@@ -149,7 +226,7 @@ export const appRouter = createBrowserRouter([
             path: "documentos",
             element: (
               <RequirePermission permission="documents:read">
-                <PatientDocumentsPage />
+                {withSuspense(<PatientDocumentsPage />)}
               </RequirePermission>
             ),
           },
@@ -159,7 +236,7 @@ export const appRouter = createBrowserRouter([
         path: "financeiro",
         element: (
           <RequirePermission anyPermission={["finance:access", "finance:commissions_own"]}>
-            <FinanceDashboardPage />
+            {withSuspense(<FinanceDashboardPage />)}
           </RequirePermission>
         ),
       },
@@ -167,7 +244,7 @@ export const appRouter = createBrowserRouter([
         path: "protese",
         element: (
           <RequirePermission permission="prosthesis:access">
-            <ProsthesisLabPage />
+            {withSuspense(<ProsthesisLabPage />)}
           </RequirePermission>
         ),
       },
@@ -175,7 +252,7 @@ export const appRouter = createBrowserRouter([
         path: "oportunidades",
         element: (
           <RequirePermission permission="opportunities:access">
-            <OpportunitiesPage />
+            {withSuspense(<OpportunitiesPage />)}
           </RequirePermission>
         ),
       },
@@ -183,7 +260,7 @@ export const appRouter = createBrowserRouter([
         path: "configuracoes",
         element: (
           <RequirePermission permission="settings:access">
-            <SettingsPage />
+            {withSuspense(<SettingsPage />)}
           </RequirePermission>
         ),
       },

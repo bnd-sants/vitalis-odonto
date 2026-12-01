@@ -318,3 +318,29 @@ export interface ProsthesisOrder extends MutableEntity {
   installed_at?: ISODateTime;
   active: boolean;
 }
+
+export type PatientImageCategory =
+  | "radiografia_periapical"
+  | "radiografia_panoramica"
+  | "tomografia"
+  | "foto_intraoral"
+  | "foto_extraoral"
+  | "outro";
+
+export interface PatientImage extends Entity {
+  patient_id: ID;
+  author_id: ID;
+  category: PatientImageCategory;
+  title: string;
+  exam_date: LocalDate;
+  tooth_fdi?: ToothFDI;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  data_url: string;
+  notes?: string;
+  active: boolean;
+  archived_at?: ISODateTime;
+  archived_by?: ID;
+  archive_reason?: string;
+}

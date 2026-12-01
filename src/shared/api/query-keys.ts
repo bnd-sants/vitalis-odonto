@@ -77,6 +77,17 @@ export const queryKeys = {
       ["documents", clinicId, "patient", patientId] as const,
     detail: (clinicId: ID, docId: ID) => ["documents", clinicId, "detail", docId] as const,
   },
+  imaging: {
+    all: ["imaging"] as const,
+    byPatient: (clinicId: ID, patientId: ID, includeArchived?: boolean) =>
+      [
+        "imaging",
+        clinicId,
+        "patient",
+        patientId,
+        { includeArchived: Boolean(includeArchived) },
+      ] as const,
+  },
   finance: {
     all: ["finance"] as const,
     transactions: (clinicId: ID, filters?: FinanceTransactionFilters) =>
