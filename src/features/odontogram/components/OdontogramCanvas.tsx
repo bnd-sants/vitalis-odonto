@@ -60,43 +60,54 @@ export function OdontogramCanvas({
 
   const renderArchRow = (
     title: string,
+    leftLabel: string,
+    rightLabel: string,
     leftGroup: readonly ToothFDI[],
     rightGroup: readonly ToothFDI[],
   ) => {
     const fullRow = [...leftGroup, ...rightGroup];
+    const minRowWidthClass = leftGroup.length > 5 ? "min-w-[820px]" : "min-w-[540px]";
     return (
       <div className="space-y-1.5">
-        <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          {title}
+        <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <span>{leftLabel}</span>
+          <span className="text-text-strong/80">{title}</span>
+          <span>{rightLabel}</span>
         </div>
-        <div
-          data-arch-row
-          className="flex flex-wrap items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-muted/15 p-2.5"
-        >
-          <div className="flex flex-wrap justify-end gap-1">
-            {leftGroup.map((code, idx) => (
-              <ToothFDIComponent
-                key={code}
-                summary={resolveToothVisualSummary(code, records, preliminaryPlanItems)}
-                selected={selectedTooth === code}
-                onSelect={() => onSelectTooth(code)}
-                onKeyNavigate={handleRowKeyDown(fullRow, idx)}
-              />
-            ))}
-          </div>
+        <div className="overflow-x-auto rounded-lg border border-border/70 bg-muted/15 p-2.5">
+          <div
+            data-arch-row
+            className={`mx-auto flex w-full ${minRowWidthClass} flex-nowrap items-stretch justify-center gap-2`}
+          >
+            <div className="flex flex-1 flex-nowrap justify-end gap-1">
+              {leftGroup.map((code, idx) => (
+                <ToothFDIComponent
+                  key={code}
+                  summary={resolveToothVisualSummary(code, records, preliminaryPlanItems)}
+                  selected={selectedTooth === code}
+                  onSelect={() => onSelectTooth(code)}
+                  onKeyNavigate={handleRowKeyDown(fullRow, idx)}
+                />
+              ))}
+            </div>
 
-          <div aria-hidden="true" className="mx-1 hidden h-16 w-px bg-border-strong/50 md:block" />
+            <div
+              aria-hidden="true"
+              title="Linha média"
+              className="mx-0.5 w-0.5 shrink-0 self-stretch rounded-full bg-primary/30"
+            />
 
-          <div className="flex flex-wrap justify-start gap-1">
-            {rightGroup.map((code, idx) => (
-              <ToothFDIComponent
-                key={code}
-                summary={resolveToothVisualSummary(code, records, preliminaryPlanItems)}
-                selected={selectedTooth === code}
-                onSelect={() => onSelectTooth(code)}
-                onKeyNavigate={handleRowKeyDown(fullRow, leftGroup.length + idx)}
-              />
-            ))}
+            <div className="flex flex-1 flex-nowrap justify-start gap-1">
+              {rightGroup.map((code, idx) => (
+                <ToothFDIComponent
+                  key={code}
+                  summary={resolveToothVisualSummary(code, records, preliminaryPlanItems)}
+                  selected={selectedTooth === code}
+                  onSelect={() => onSelectTooth(code)}
+                  onKeyNavigate={handleRowKeyDown(fullRow, leftGroup.length + idx)}
+                />
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -144,28 +155,36 @@ export function OdontogramCanvas({
       <div className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-xs">
         {showPermanent &&
           renderArchRow(
-            "Arcada Superior Permanente (Q1 | Q2)",
+            "Arcada Superior Permanente",
+            "Q1 · Sup. Direito (18–11)",
+            "Q2 · Sup. Esquerdo (21–28)",
             UPPER_RIGHT_PERMANENT,
             UPPER_LEFT_PERMANENT,
           )}
 
         {showDeciduous &&
           renderArchRow(
-            "Arcada Superior Decídua (Q5 | Q6)",
+            "Arcada Superior Decídua",
+            "Q5 · Sup. Direito (55–51)",
+            "Q6 · Sup. Esquerdo (61–65)",
             UPPER_RIGHT_DECIDUOUS,
             UPPER_LEFT_DECIDUOUS,
           )}
 
         {showDeciduous &&
           renderArchRow(
-            "Arcada Inferior Decídua (Q8 | Q7)",
+            "Arcada Inferior Decídua",
+            "Q8 · Inf. Direito (85–81)",
+            "Q7 · Inf. Esquerdo (71–75)",
             LOWER_RIGHT_DECIDUOUS,
             LOWER_LEFT_DECIDUOUS,
           )}
 
         {showPermanent &&
           renderArchRow(
-            "Arcada Inferior Permanente (Q4 | Q3)",
+            "Arcada Inferior Permanente",
+            "Q4 · Inf. Direito (48–41)",
+            "Q3 · Inf. Esquerdo (31–38)",
             LOWER_RIGHT_PERMANENT,
             LOWER_LEFT_PERMANENT,
           )}

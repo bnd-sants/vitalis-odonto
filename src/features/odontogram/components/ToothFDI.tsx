@@ -105,6 +105,27 @@ export function ToothFDI({ summary, selected, onSelect, onKeyNavigate }: ToothFD
   const rootYStart = isUpper ? 22 : 52;
   const rootYEnd = isUpper ? 4 : 70;
 
+  // Anatomical root count: 1 (anteriors/premolars), 2 (upper 1st premolar & lower molars), 3 (upper molars)
+  const rootCount: 1 | 2 | 3 = (() => {
+    if (meta.dentition === "decidua") {
+      if (meta.numberInQuadrant <= 3) return 1;
+      return isUpper ? 3 : 2;
+    }
+    if (meta.numberInQuadrant <= 3) return 1;
+    if (meta.numberInQuadrant === 4) return isUpper ? 2 : 1;
+    if (meta.numberInQuadrant === 5) return 1;
+    return isUpper ? 3 : 2;
+  })();
+
+  const rootPathD =
+    rootCount === 1
+      ? `M22 ${rootYStart} L28 ${rootYEnd} L34 ${rootYStart}`
+      : rootCount === 2
+        ? `M18 ${rootYStart} L23 ${rootYEnd} L28 ${rootYStart} L33 ${rootYEnd} L38 ${rootYStart}`
+        : `M14 ${rootYStart} L19 ${rootYEnd} L24 ${rootYStart} L28 ${rootYEnd} L32 ${rootYStart} L37 ${rootYEnd} L42 ${rootYStart}`;
+
+  const canalLinesX = rootCount === 1 ? [28] : rootCount === 2 ? [23, 33] : [19, 28, 37];
+
   return (
     <button
       type="button"
@@ -115,20 +136,22 @@ export function ToothFDI({ summary, selected, onSelect, onKeyNavigate }: ToothFD
       onClick={onSelect}
       onKeyDown={onKeyNavigate}
       className={cn(
-        "group flex w-[62px] flex-col items-center rounded-lg border p-1.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "group flex w-[48px] shrink-0 flex-col items-center rounded-lg border px-1 py-1.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:w-[54px]",
         selected
           ? "border-primary bg-primary-50/70 shadow-xs"
           : "border-border bg-surface hover:border-primary/60 hover:bg-muted/30",
       )}
     >
-      <span className="text-[11px] font-bold leading-none text-text-strong">{toothFdi}</span>
+      {isUpper && (
+        <span className="text-[11px] font-bold leading-none text-text-strong">{toothFdi}</span>
+      )}
 
       <svg
-        width="52"
-        height="64"
+        width="46"
+        height="60"
         viewBox="0 0 56 74"
         aria-hidden="true"
-        className="mt-1 shrink-0 overflow-visible"
+        className="my-0.5 h-auto w-full max-w-[46px] shrink-0 overflow-visible"
       >
         <defs>
           <pattern
@@ -157,7 +180,7 @@ export function ToothFDI({ summary, selected, onSelect, onKeyNavigate }: ToothFD
         {/* Raiz anatômica / Implante / Canal */}
         {!isAbsent && !hasImplant && (
           <path
-            d={`M18 ${rootYStart} L23 ${rootYEnd} L28 ${rootYStart} L33 ${rootYEnd} L38 ${rootYStart}`}
+            d={rootPathD}
             fill="#f8fafc"
             stroke={hasCanal ? "#7c3aed" : "#94a3b8"}
             strokeWidth={hasCanal ? 1.8 : 1.1}
@@ -166,24 +189,18 @@ export function ToothFDI({ summary, selected, onSelect, onKeyNavigate }: ToothFD
 
         {hasCanal && !isAbsent && (
           <g data-tooth-state="canal_endodontia">
-            <line
-              x1="23"
-              y1={rootYStart}
-              x2="23"
-              y2={rootYEnd}
-              stroke="#7c3aed"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-            />
-            <line
-              x1="33"
-              y1={rootYStart}
-              x2="33"
-              y2={rootYEnd}
-              stroke="#7c3aed"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-            />
+            {canalLinesX.map((cx) => (
+              <line
+                key={cx}
+                x1={cx}
+                y1={rootYStart}
+                x2={cx}
+                y2={rootYEnd}
+                stroke="#7c3aed"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              />
+            ))}
           </g>
         )}
 
@@ -237,6 +254,12 @@ export function ToothFDI({ summary, selected, onSelect, onKeyNavigate }: ToothFD
           )}
         </g>
       </svg>
+
+      {!isUpper && (
+        <span className="mt-0.5 text-[11px] font-bold leading-none text-text-strong">
+          {toothFdi}
+        </span>
+      )}
 
       {/* Siglas textuais para não depender apenas de cor */}
       <div className="mt-1 flex min-h-[16px] flex-wrap justify-center gap-0.5">

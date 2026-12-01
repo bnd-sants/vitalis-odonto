@@ -240,7 +240,7 @@ export function OdontogramPage({ onEmitPreliminaryPlanItem }: OdontogramPageProp
   const scopeReq = getConditionScopeRequirement(condition);
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_390px]">
+    <div className="space-y-6">
       <div>
         {loadingRecords ? (
           <div className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted-foreground">
@@ -279,66 +279,9 @@ export function OdontogramPage({ onEmitPreliminaryPlanItem }: OdontogramPageProp
             </div>
           </CardHeader>
 
-          <CardContent className="space-y-5">
-            {/* Achados ativos */}
-            <div className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Achados ativos ({activeToothRecords.length})
-              </h3>
-              {activeToothRecords.length === 0 ? (
-                <p className="rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
-                  Nenhum achado clínico ativo neste dente.
-                </p>
-              ) : (
-                <ul className="space-y-2">
-                  {activeToothRecords.map((rec) => (
-                    <li
-                      key={rec.id}
-                      className="rounded-lg border border-border bg-muted/20 p-3 text-xs"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-text-strong">
-                          {ODONTOGRAM_VISUAL_META[rec.state].label} ·{" "}
-                          {formatFacesList(rec.faces, rec.whole_tooth)}
-                        </span>
-                        <Badge variant="secondary" className="font-mono text-[10px]">
-                          {ODONTOGRAM_VISUAL_META[rec.state].shortCode}
-                        </Badge>
-                      </div>
-                      {rec.notes && <p className="mt-1 text-muted-foreground">{rec.notes}</p>}
-                      <div className="mt-2.5 flex flex-wrap gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="default"
-                          disabled={addPlanItemMutation.isPending}
-                          onClick={() => handleAddRecordToPlan(rec)}
-                        >
-                          <ClipboardPlus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                          Adicionar ao plano
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={closeRecordMutation.isPending}
-                          onClick={() => handleCloseRecord(rec.id)}
-                        >
-                          Encerrar
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            {/* Registrar nova condição */}
-            <form
-              onSubmit={handleAddFinding}
-              className="space-y-3 border-t border-border pt-4"
-              noValidate
-            >
+          <CardContent className="grid gap-6 lg:grid-cols-2">
+            {/* Coluna 1: Registrar nova condição */}
+            <form onSubmit={handleAddFinding} className="space-y-3" noValidate>
               <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Registrar condição clínica
               </h3>
@@ -427,84 +370,142 @@ export function OdontogramPage({ onEmitPreliminaryPlanItem }: OdontogramPageProp
               </Button>
             </form>
 
-            {/* Overlay de itens planejados (sem preços/orçamento nesta etapa) */}
-            <div className="space-y-2 border-t border-border pt-4">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  <Layers className="h-3.5 w-3.5 text-warning-700" aria-hidden="true" />
-                  Overlay planejado ({plannedForTooth.length})
+            {/* Coluna 2: Achados ativos, Overlay e Histórico */}
+            <div className="space-y-5 border-t border-border pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+              {/* Achados ativos */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Achados ativos ({activeToothRecords.length})
                 </h3>
-                <Badge variant="outline" className="text-[10px]">
-                  Total paciente: {canonicalOverlayItems.length}
-                </Badge>
+                {activeToothRecords.length === 0 ? (
+                  <p className="rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
+                    Nenhum achado clínico ativo neste dente.
+                  </p>
+                ) : (
+                  <ul className="space-y-2">
+                    {activeToothRecords.map((rec) => (
+                      <li
+                        key={rec.id}
+                        className="rounded-lg border border-border bg-muted/20 p-3 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-text-strong">
+                            {ODONTOGRAM_VISUAL_META[rec.state].label} ·{" "}
+                            {formatFacesList(rec.faces, rec.whole_tooth)}
+                          </span>
+                          <Badge variant="secondary" className="font-mono text-[10px]">
+                            {ODONTOGRAM_VISUAL_META[rec.state].shortCode}
+                          </Badge>
+                        </div>
+                        {rec.notes && <p className="mt-1 text-muted-foreground">{rec.notes}</p>}
+                        <div className="mt-2.5 flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="default"
+                            disabled={addPlanItemMutation.isPending}
+                            onClick={() => handleAddRecordToPlan(rec)}
+                          >
+                            <ClipboardPlus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                            Adicionar ao plano
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={closeRecordMutation.isPending}
+                            onClick={() => handleCloseRecord(rec.id)}
+                          >
+                            Encerrar
+                          </Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
-              {plannedForTooth.length === 0 ? (
-                <p className="text-xs text-muted-foreground">
-                  Use “Adicionar ao plano” nos achados ativos para enviar itens ao orçamento sem
-                  alterar o diagnóstico.
-                </p>
-              ) : (
-                <ul className="space-y-1.5">
-                  {plannedForTooth.map((item) => (
-                    <li
-                      key={item.id}
-                      className="rounded-md border border-warning/40 bg-warning-50/50 px-3 py-2 text-xs"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-text-strong">
-                          {item.procedure_label}
-                        </span>
-                        <Badge variant="outline" className="text-[10px]">
-                          {item.badge}
-                        </Badge>
-                      </div>
-                      <div className="text-muted-foreground">
-                        Dente {item.tooth_fdi} ·{" "}
-                        {formatFacesList(item.faces, item.faces.length === 0)}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {canonicalOverlayItems.length > 0 && (
-                <Button asChild size="sm" variant="outline" className="w-full">
-                  <Link to="../planos">Abrir planos e orçamento</Link>
-                </Button>
-              )}
-            </div>
 
-            {/* Histórico do dente */}
-            <div className="space-y-2 border-t border-border pt-4">
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                <History className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                Histórico completo ({toothHistory.length})
-              </h3>
-              {toothHistory.length === 0 ? (
-                <p className="text-xs text-muted-foreground">Sem registros anteriores.</p>
-              ) : (
-                <ul className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
-                  {toothHistory.map((rec) => (
-                    <li
-                      key={rec.id}
-                      className="rounded-md border border-border/70 px-2.5 py-2 text-[11px]"
-                    >
-                      <div className="flex items-center justify-between gap-1 font-medium text-text-strong">
-                        <span>
-                          {ODONTOGRAM_VISUAL_META[rec.state].label} (
-                          {formatFacesList(rec.faces, rec.whole_tooth)})
-                        </span>
-                        <span className={rec.active ? "text-success-700" : "text-muted-foreground"}>
-                          {rec.active ? "Ativo" : "Encerrado"}
-                        </span>
-                      </div>
-                      <div className="text-muted-foreground">
-                        {resolveAuthor(rec.created_by)} · {formatISODateTimeBR(rec.created_at)}
-                        {rec.ended_at ? ` · Fim: ${formatISODateTimeBR(rec.ended_at)}` : ""}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              {/* Overlay de itens planejados */}
+              <div className="space-y-2 border-t border-border pt-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <Layers className="h-3.5 w-3.5 text-warning-700" aria-hidden="true" />
+                    Overlay planejado ({plannedForTooth.length})
+                  </h3>
+                  <Badge variant="outline" className="text-[10px]">
+                    Total paciente: {canonicalOverlayItems.length}
+                  </Badge>
+                </div>
+                {plannedForTooth.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    Use “Adicionar ao plano” nos achados ativos para enviar itens ao orçamento sem
+                    alterar o diagnóstico.
+                  </p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {plannedForTooth.map((item) => (
+                      <li
+                        key={item.id}
+                        className="rounded-md border border-warning/40 bg-warning-50/50 px-3 py-2 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-text-strong">
+                            {item.procedure_label}
+                          </span>
+                          <Badge variant="outline" className="text-[10px]">
+                            {item.badge}
+                          </Badge>
+                        </div>
+                        <div className="text-muted-foreground">
+                          Dente {item.tooth_fdi} ·{" "}
+                          {formatFacesList(item.faces, item.faces.length === 0)}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {canonicalOverlayItems.length > 0 && (
+                  <Button asChild size="sm" variant="outline" className="w-full">
+                    <Link to="../planos">Abrir planos e orçamento</Link>
+                  </Button>
+                )}
+              </div>
+
+              {/* Histórico do dente */}
+              <div className="space-y-2 border-t border-border pt-4">
+                <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <History className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  Histórico completo ({toothHistory.length})
+                </h3>
+                {toothHistory.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">Sem registros anteriores.</p>
+                ) : (
+                  <ul className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                    {toothHistory.map((rec) => (
+                      <li
+                        key={rec.id}
+                        className="rounded-md border border-border/70 px-2.5 py-2 text-[11px]"
+                      >
+                        <div className="flex items-center justify-between gap-1 font-medium text-text-strong">
+                          <span>
+                            {ODONTOGRAM_VISUAL_META[rec.state].label} (
+                            {formatFacesList(rec.faces, rec.whole_tooth)})
+                          </span>
+                          <span
+                            className={rec.active ? "text-success-700" : "text-muted-foreground"}
+                          >
+                            {rec.active ? "Ativo" : "Encerrado"}
+                          </span>
+                        </div>
+                        <div className="text-muted-foreground">
+                          {resolveAuthor(rec.created_by)} · {formatISODateTimeBR(rec.created_at)}
+                          {rec.ended_at ? ` · Fim: ${formatISODateTimeBR(rec.ended_at)}` : ""}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>
