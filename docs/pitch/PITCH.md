@@ -24,7 +24,7 @@
 
 - **Equipe:**
   - **Bernardo Neto da Silva Santos** (Matrícula: `04154707`) — Desenvolvimento do sistema, roteiro, captura de tela e revisão técnica
-  - **Bruno Rafael Nery Ferreira** (Matrícula: `041161964`) — Storyboard, edição/montagem, legendas e ficha técnica
+  - **Bruno Rafael Nery Ferreira** (Matrícula: `04161964`) — Storyboard, edição/montagem, legendas e ficha técnica
   - **João Oberlim Lira Martins** (Matrícula: `04158466`) — Revisão de conteúdo, apoio à produção audiovisual e apresentação presencial
 - **Orientação / Disciplina:** Prof. Rodrigo Medeiros Costa — Sistemas Multimídia (UNAMA)
 
