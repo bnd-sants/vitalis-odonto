@@ -32,7 +32,7 @@
 
 ## 3. Abertura Presencial (até 1 minuto — antes do vídeo)
 
-> "Boa noite, professor e turma. Nossa equipe é formada por **Bernardo Neto da Silva Santos**, **Bruno Rafael Nery Ferreira** e **João Oberlim Lira Martins**, e hoje vamos apresentar o **Vitalis Odonto**, um sistema web de gestão clínica odontológica pensado para consultórios de 1 a 3 cadeiras.  
+> "Bom dia, professor e turma. Nossa equipe é formada por **Bernardo Neto da Silva Santos**, **Bruno Rafael Nery Ferreira** e **João Oberlim Lira Martins**, e hoje vamos apresentar o **Vitalis Odonto**, um sistema web de gestão clínica odontológica pensado para consultórios de 1 a 3 cadeiras.  
 > O objetivo do projeto é eliminar o uso fragmentado de papel e planilhas, integrando agendamento, prontuário com alertas de segurança, odontograma interativo, visualizador de radiografias, orçamento e financeiro em um único fluxo.  
 > No vídeo a seguir, mostramos o problema que motivou o sistema, uma animação explicando nossa proposta, uma demonstração prática aplicando conceitos de Sistemas Multimídia e os resultados que já validamos no protótipo."
 
