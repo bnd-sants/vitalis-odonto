@@ -97,177 +97,182 @@ function withSuspense(node: ReactNode) {
   );
 }
 
-export const appRouter = createBrowserRouter([
-  {
-    path: "/login",
-    element: withSuspense(<LoginPage />),
-  },
-  {
-    path: "/orcamentos/:planId/imprimir",
-    element: (
-      <RequireAuth>
-        <RequirePermission permission="plans:read">
-          <PrintLayout>{withSuspense(<BudgetPrintView />)}</PrintLayout>
-        </RequirePermission>
-      </RequireAuth>
-    ),
-  },
-  {
-    path: "/documentos/:documentId/imprimir",
-    element: (
-      <RequireAuth>
-        <RequirePermission permission="documents:read">
-          <PrintLayout>{withSuspense(<DocumentPrintView />)}</PrintLayout>
-        </RequirePermission>
-      </RequireAuth>
-    ),
-  },
-  {
-    path: "/",
-    element: (
-      <RequireAuth>
-        <AppLayout />
-      </RequireAuth>
-    ),
-    children: [
-      {
-        index: true,
-        element: <Navigate to="/agenda" replace />,
-      },
-      {
-        path: "agenda",
-        element: (
-          <RequirePermission permission="schedule:view">
-            {withSuspense(<SchedulePage />)}
+const routerBasename = import.meta.env.BASE_URL.replace(/\/+$/, "") || "/";
+
+export const appRouter = createBrowserRouter(
+  [
+    {
+      path: "/login",
+      element: withSuspense(<LoginPage />),
+    },
+    {
+      path: "/orcamentos/:planId/imprimir",
+      element: (
+        <RequireAuth>
+          <RequirePermission permission="plans:read">
+            <PrintLayout>{withSuspense(<BudgetPrintView />)}</PrintLayout>
           </RequirePermission>
-        ),
-      },
-      {
-        path: "pacientes",
-        element: (
-          <RequirePermission permission="patients:read">
-            {withSuspense(<PatientListPage />)}
+        </RequireAuth>
+      ),
+    },
+    {
+      path: "/documentos/:documentId/imprimir",
+      element: (
+        <RequireAuth>
+          <RequirePermission permission="documents:read">
+            <PrintLayout>{withSuspense(<DocumentPrintView />)}</PrintLayout>
           </RequirePermission>
-        ),
-      },
-      {
-        path: "pacientes/novo",
-        element: (
-          <RequirePermission permission="patients:write">
-            {withSuspense(<PatientFormPage />)}
-          </RequirePermission>
-        ),
-      },
-      {
-        path: "pacientes/:patientId",
-        element: (
-          <RequirePermission permission="patients:read">
-            <PatientLayout />
-          </RequirePermission>
-        ),
-        children: [
-          {
-            index: true,
-            element: <PatientIndexRedirect />,
-          },
-          {
-            path: "dados",
-            element: withSuspense(<PatientOverviewPage />),
-          },
-          {
-            path: "editar",
-            element: (
-              <RequirePermission permission="patients:write">
-                {withSuspense(<PatientFormPage />)}
-              </RequirePermission>
-            ),
-          },
-          {
-            path: "prontuario",
-            element: (
-              <RequirePermission permission="clinical:access">
-                {withSuspense(<ClinicalRecordPage />)}
-              </RequirePermission>
-            ),
-          },
-          {
-            path: "odontograma",
-            element: (
-              <RequirePermission permission="clinical:access">
-                {withSuspense(<OdontogramPage />)}
-              </RequirePermission>
-            ),
-          },
-          {
-            path: "imagens",
-            element: (
-              <RequirePermission permission="clinical:access">
-                {withSuspense(<PatientImagingPage />)}
-              </RequirePermission>
-            ),
-          },
-          {
-            path: "planos",
-            element: (
-              <RequirePermission permission="plans:read">
-                {withSuspense(<TreatmentPlanListPage />)}
-              </RequirePermission>
-            ),
-          },
-          {
-            path: "planos/:planId",
-            element: (
-              <RequirePermission permission="plans:read">
-                {withSuspense(<TreatmentPlanDetailPage />)}
-              </RequirePermission>
-            ),
-          },
-          {
-            path: "documentos",
-            element: (
-              <RequirePermission permission="documents:read">
-                {withSuspense(<PatientDocumentsPage />)}
-              </RequirePermission>
-            ),
-          },
-        ],
-      },
-      {
-        path: "financeiro",
-        element: (
-          <RequirePermission anyPermission={["finance:access", "finance:commissions_own"]}>
-            {withSuspense(<FinanceDashboardPage />)}
-          </RequirePermission>
-        ),
-      },
-      {
-        path: "protese",
-        element: (
-          <RequirePermission permission="prosthesis:access">
-            {withSuspense(<ProsthesisLabPage />)}
-          </RequirePermission>
-        ),
-      },
-      {
-        path: "oportunidades",
-        element: (
-          <RequirePermission permission="opportunities:access">
-            {withSuspense(<OpportunitiesPage />)}
-          </RequirePermission>
-        ),
-      },
-      {
-        path: "configuracoes",
-        element: (
-          <RequirePermission permission="settings:access">
-            {withSuspense(<SettingsPage />)}
-          </RequirePermission>
-        ),
-      },
-      {
-        path: "*",
-        element: <NotFoundPage />,
-      },
-    ],
-  },
-]);
+        </RequireAuth>
+      ),
+    },
+    {
+      path: "/",
+      element: (
+        <RequireAuth>
+          <AppLayout />
+        </RequireAuth>
+      ),
+      children: [
+        {
+          index: true,
+          element: <Navigate to="/agenda" replace />,
+        },
+        {
+          path: "agenda",
+          element: (
+            <RequirePermission permission="schedule:view">
+              {withSuspense(<SchedulePage />)}
+            </RequirePermission>
+          ),
+        },
+        {
+          path: "pacientes",
+          element: (
+            <RequirePermission permission="patients:read">
+              {withSuspense(<PatientListPage />)}
+            </RequirePermission>
+          ),
+        },
+        {
+          path: "pacientes/novo",
+          element: (
+            <RequirePermission permission="patients:write">
+              {withSuspense(<PatientFormPage />)}
+            </RequirePermission>
+          ),
+        },
+        {
+          path: "pacientes/:patientId",
+          element: (
+            <RequirePermission permission="patients:read">
+              <PatientLayout />
+            </RequirePermission>
+          ),
+          children: [
+            {
+              index: true,
+              element: <PatientIndexRedirect />,
+            },
+            {
+              path: "dados",
+              element: withSuspense(<PatientOverviewPage />),
+            },
+            {
+              path: "editar",
+              element: (
+                <RequirePermission permission="patients:write">
+                  {withSuspense(<PatientFormPage />)}
+                </RequirePermission>
+              ),
+            },
+            {
+              path: "prontuario",
+              element: (
+                <RequirePermission permission="clinical:access">
+                  {withSuspense(<ClinicalRecordPage />)}
+                </RequirePermission>
+              ),
+            },
+            {
+              path: "odontograma",
+              element: (
+                <RequirePermission permission="clinical:access">
+                  {withSuspense(<OdontogramPage />)}
+                </RequirePermission>
+              ),
+            },
+            {
+              path: "imagens",
+              element: (
+                <RequirePermission permission="clinical:access">
+                  {withSuspense(<PatientImagingPage />)}
+                </RequirePermission>
+              ),
+            },
+            {
+              path: "planos",
+              element: (
+                <RequirePermission permission="plans:read">
+                  {withSuspense(<TreatmentPlanListPage />)}
+                </RequirePermission>
+              ),
+            },
+            {
+              path: "planos/:planId",
+              element: (
+                <RequirePermission permission="plans:read">
+                  {withSuspense(<TreatmentPlanDetailPage />)}
+                </RequirePermission>
+              ),
+            },
+            {
+              path: "documentos",
+              element: (
+                <RequirePermission permission="documents:read">
+                  {withSuspense(<PatientDocumentsPage />)}
+                </RequirePermission>
+              ),
+            },
+          ],
+        },
+        {
+          path: "financeiro",
+          element: (
+            <RequirePermission anyPermission={["finance:access", "finance:commissions_own"]}>
+              {withSuspense(<FinanceDashboardPage />)}
+            </RequirePermission>
+          ),
+        },
+        {
+          path: "protese",
+          element: (
+            <RequirePermission permission="prosthesis:access">
+              {withSuspense(<ProsthesisLabPage />)}
+            </RequirePermission>
+          ),
+        },
+        {
+          path: "oportunidades",
+          element: (
+            <RequirePermission permission="opportunities:access">
+              {withSuspense(<OpportunitiesPage />)}
+            </RequirePermission>
+          ),
+        },
+        {
+          path: "configuracoes",
+          element: (
+            <RequirePermission permission="settings:access">
+              {withSuspense(<SettingsPage />)}
+            </RequirePermission>
+          ),
+        },
+        {
+          path: "*",
+          element: <NotFoundPage />,
+        },
+      ],
+    },
+  ],
+  { basename: routerBasename },
+);

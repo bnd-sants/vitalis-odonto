@@ -79,7 +79,7 @@ export function LoginPage() {
         <div className="flex flex-col items-center text-center">
           <div className="flex items-center gap-3">
             <img
-              src="/vitalis-logo.svg"
+              src={`${import.meta.env.BASE_URL}vitalis-logo.svg`}
               alt="Vitalis Odonto"
               className="h-12 w-12 object-contain"
               loading="eager"

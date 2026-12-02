@@ -138,7 +138,11 @@ export function AppLayout() {
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-3 border-b border-border/60 px-5 py-5">
         <Link to="/pacientes" onClick={onNavigate} className="flex items-center gap-3">
-          <img src="/vitalis-logo.svg" alt="Vitalis Odonto" className="h-10 w-10 object-contain" />
+          <img
+            src={`${import.meta.env.BASE_URL}vitalis-logo.svg`}
+            alt="Vitalis Odonto"
+            className="h-10 w-10 object-contain"
+          />
           <div>
             <span className="block font-display text-lg font-bold leading-none text-text-strong">
               Vitalis Odonto
