@@ -65,6 +65,13 @@ Atualmente o aplicativo executa em modo **`demo-in-memory`** (`src/shared/api/cl
 
 ---
 
+## Pitch Audiovisual (Sistemas Multimídia — UNAMA)
+
+- **Vídeo do Pitch (`1920×1080`, MP4 H.264/AAC):** [`docs/pitch/vitalis-odonto-pitch.mp4`](docs/pitch/vitalis-odonto-pitch.mp4)
+- **Material de Produção (Roteiro, Storyboard, Ficha Técnica, Créditos e Declaração de IA):** [`docs/pitch/PITCH.md`](docs/pitch/PITCH.md)
+
+---
+
 ## Documentação de arquitetura
 
 Consulte o pacote completo em [`docs/ai-context-pack/README.md`](docs/ai-context-pack/README.md):

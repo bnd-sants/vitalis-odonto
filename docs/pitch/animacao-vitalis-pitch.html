@@ -1,0 +1,1552 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vitalis Odonto — Estúdio 16:9 do Pitch (3:50)</title>
+    <style>
+      :root {
+        --bg: #f8f9ff;
+        --surface: #ffffff;
+        --ink: #0b1c30;
+        --soft: #424656;
+        --primary: #0050cb;
+        --primary-dark: #003fa4;
+        --primary-50: #eff4ff;
+        --primary-100: #dae1ff;
+        --emerald: #10b981;
+        --emerald-50: #e6fff3;
+        --emerald-700: #00714d;
+        --amber: #d97706;
+        --amber-50: #fef3c7;
+        --danger: #dc2626;
+        --danger-50: #fee2e2;
+        --border: #d9e2f2;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background: #081221;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        color: var(--ink);
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .stage-wrap {
+        width: min(100vw, calc(100vh * 16 / 9));
+        height: min(100vh, calc(100vw * 9 / 16));
+        position: relative;
+        background: var(--bg);
+        overflow: hidden;
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+      }
+
+      .bg-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          radial-gradient(circle at 15% 15%, rgba(0, 80, 203, 0.08), transparent 42%),
+          radial-gradient(circle at 85% 85%, rgba(16, 185, 129, 0.09), transparent 42%),
+          linear-gradient(to right, rgba(0, 80, 203, 0.035) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(0, 80, 203, 0.035) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+        pointer-events: none;
+      }
+
+      .scene {
+        position: absolute;
+        inset: 0;
+        padding: 5.5% 6.5%;
+        display: none;
+        flex-direction: column;
+        justify-content: space-between;
+        opacity: 0;
+      }
+
+      .scene.active {
+        display: flex;
+        animation: fadeInScene 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      @keyframes fadeInScene {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes riseIn {
+        from {
+          opacity: 0;
+          transform: translateY(22px) scale(0.96);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      @keyframes floatSlow {
+        0%,
+        100% {
+          transform: translateY(0px);
+        }
+        50% {
+          transform: translateY(-7px);
+        }
+      }
+
+      @keyframes pulseRing {
+        0% {
+          transform: scale(0.96);
+          box-shadow: 0 0 0 0 rgba(0, 80, 203, 0.32);
+        }
+        70% {
+          transform: scale(1);
+          box-shadow: 0 0 0 18px rgba(0, 80, 203, 0);
+        }
+        100% {
+          transform: scale(0.96);
+          box-shadow: 0 0 0 0 rgba(0, 80, 203, 0);
+        }
+      }
+
+      @keyframes drawLine {
+        from {
+          stroke-dashoffset: 1400;
+        }
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+
+      @keyframes shakeWarn {
+        0%,
+        100% {
+          transform: rotate(0deg);
+        }
+        20% {
+          transform: rotate(-1.5deg);
+        }
+        40% {
+          transform: rotate(1.5deg);
+        }
+        60% {
+          transform: rotate(-1deg);
+        }
+        80% {
+          transform: rotate(1deg);
+        }
+      }
+
+      @keyframes kenBurns {
+        0% {
+          transform: scale(1) translate3d(0, 0, 0);
+        }
+        100% {
+          transform: scale(1.055) translate3d(-0.8%, -0.8%, 0);
+        }
+      }
+
+      .badge-top {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        align-self: flex-start;
+        background: var(--primary-50);
+        color: var(--primary);
+        border: 1px solid var(--primary-100);
+        padding: 8px 18px;
+        border-radius: 999px;
+        font-size: clamp(12px, 1.15vw, 18px);
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+      }
+
+      .badge-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--emerald);
+      }
+
+      .headline {
+        font-size: clamp(26px, 3.3vw, 54px);
+        line-height: 1.12;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        margin-top: 14px;
+      }
+
+      .headline span.accent {
+        color: var(--primary);
+      }
+
+      .headline span.emerald {
+        color: var(--emerald-700);
+      }
+
+      .subhead {
+        font-size: clamp(14px, 1.45vw, 23px);
+        color: var(--soft);
+        margin-top: 10px;
+        max-width: 72ch;
+        line-height: 1.4;
+      }
+
+      /* ========== CENA 0: VÍDEO VEO DE ABERTURA (0:00–0:10) ========== */
+      .scene-veo {
+        padding: 0 !important;
+        background: #081221;
+      }
+      .scene-veo video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .veo-caption {
+        position: absolute;
+        left: 4.5%;
+        bottom: 6%;
+        background: rgba(11, 28, 48, 0.82);
+        color: #fff;
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        padding: 12px 22px;
+        border-radius: 16px;
+        font-size: clamp(14px, 1.4vw, 22px);
+        font-weight: 700;
+      }
+
+      /* ========== CENA 1: PROBLEMA ========== */
+      .problem-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: clamp(16px, 2vw, 32px);
+        margin: auto 0;
+      }
+
+      .problem-card {
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: 22px;
+        padding: clamp(18px, 2.2vw, 34px);
+        box-shadow: 0 12px 30px rgba(11, 28, 48, 0.06);
+        opacity: 0;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .scene.active .problem-card:nth-child(1) {
+        animation: riseIn 0.7s 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .scene.active .problem-card:nth-child(2) {
+        animation: riseIn 0.7s 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .scene.active .problem-card:nth-child(3) {
+        animation: riseIn 0.7s 2.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      .problem-icon {
+        width: clamp(48px, 4.4vw, 72px);
+        height: clamp(48px, 4.4vw, 72px);
+        border-radius: 16px;
+        display: grid;
+        place-items: center;
+        margin-bottom: 18px;
+      }
+
+      .scene.active .problem-card.warn .problem-icon {
+        animation: shakeWarn 1.2s ease-in-out 2.5s 2;
+      }
+
+      .problem-card h3 {
+        font-size: clamp(18px, 1.8vw, 28px);
+        font-weight: 700;
+        margin-bottom: 10px;
+      }
+
+      .problem-card p {
+        font-size: clamp(13px, 1.25vw, 19px);
+        color: var(--soft);
+        line-height: 1.45;
+      }
+
+      .problem-pill {
+        display: inline-block;
+        margin-top: 16px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: clamp(11px, 1vw, 15px);
+        font-weight: 700;
+      }
+
+      .pill-danger {
+        background: var(--danger-50);
+        color: var(--danger);
+      }
+      .pill-amber {
+        background: var(--amber-50);
+        color: var(--amber);
+      }
+
+      .footer-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: clamp(12px, 1.1vw, 17px);
+        color: var(--soft);
+        border-top: 1px solid var(--border);
+        padding-top: 14px;
+      }
+
+      /* ========== CENA 3: PROPOSTA & FLUXO ANIMADO ========== */
+      .brand-hero {
+        display: flex;
+        align-items: center;
+        gap: clamp(14px, 1.6vw, 26px);
+        opacity: 0;
+      }
+      .scene.active .brand-hero {
+        animation: riseIn 0.7s 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      .brand-logo-box {
+        width: clamp(56px, 5vw, 84px);
+        height: clamp(56px, 5vw, 84px);
+        border-radius: 22px;
+        animation: pulseRing 2.4s infinite;
+      }
+
+      .flow-stage {
+        position: relative;
+        margin: auto 0;
+        padding: clamp(22px, 2.5vw, 38px) 0;
+      }
+
+      .flow-svg-connector {
+        position: absolute;
+        top: 50%;
+        left: 6%;
+        width: 88%;
+        height: 8px;
+        transform: translateY(-28px);
+        z-index: 0;
+      }
+
+      .flow-svg-connector line.track {
+        stroke: var(--primary-100);
+        stroke-width: 6;
+        stroke-linecap: round;
+      }
+
+      .flow-svg-connector line.progress {
+        stroke: url(#flowGrad);
+        stroke-width: 6;
+        stroke-linecap: round;
+        stroke-dasharray: 1400;
+        stroke-dashoffset: 1400;
+      }
+
+      .scene.active .flow-svg-connector line.progress {
+        animation: drawLine 4.2s 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      .flow-nodes {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: clamp(10px, 1.2vw, 20px);
+      }
+
+      .flow-node {
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: 20px;
+        padding: clamp(14px, 1.5vw, 24px) clamp(10px, 1vw, 16px);
+        text-align: center;
+        box-shadow: 0 10px 26px rgba(11, 28, 48, 0.06);
+        opacity: 0;
+      }
+
+      .scene.active .flow-node:nth-child(1) {
+        animation: riseIn 0.6s 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards, floatSlow 4s 1.6s ease-in-out infinite;
+      }
+      .scene.active .flow-node:nth-child(2) {
+        animation: riseIn 0.6s 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards, floatSlow 4s 2.2s ease-in-out infinite;
+      }
+      .scene.active .flow-node:nth-child(3) {
+        animation: riseIn 0.6s 1.9s cubic-bezier(0.16, 1, 0.3, 1) forwards, floatSlow 4s 2.8s ease-in-out infinite;
+      }
+      .scene.active .flow-node:nth-child(4) {
+        animation: riseIn 0.6s 2.5s cubic-bezier(0.16, 1, 0.3, 1) forwards, floatSlow 4s 3.4s ease-in-out infinite;
+      }
+      .scene.active .flow-node:nth-child(5) {
+        animation: riseIn 0.6s 3.1s cubic-bezier(0.16, 1, 0.3, 1) forwards, floatSlow 4s 4.0s ease-in-out infinite;
+      }
+      .scene.active .flow-node:nth-child(6) {
+        animation: riseIn 0.6s 3.7s cubic-bezier(0.16, 1, 0.3, 1) forwards, floatSlow 4s 4.6s ease-in-out infinite;
+      }
+
+      .node-icon {
+        width: clamp(44px, 4vw, 66px);
+        height: clamp(44px, 4vw, 66px);
+        margin: 0 auto 12px;
+        border-radius: 16px;
+        background: var(--primary-50);
+        color: var(--primary);
+        display: grid;
+        place-items: center;
+      }
+
+      .flow-node:nth-child(even) .node-icon {
+        background: var(--emerald-50);
+        color: var(--emerald-700);
+      }
+
+      .flow-node h4 {
+        font-size: clamp(14px, 1.3vw, 21px);
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+
+      .flow-node p {
+        font-size: clamp(11px, 0.95vw, 15px);
+        color: var(--soft);
+        line-height: 1.35;
+      }
+
+      .audience-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: clamp(12px, 1.5vw, 24px);
+      }
+
+      .audience-pill {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: clamp(12px, 1.2vw, 20px);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        opacity: 0;
+      }
+
+      .scene.active .audience-pill:nth-child(1) {
+        animation: riseIn 0.6s 4.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .scene.active .audience-pill:nth-child(2) {
+        animation: riseIn 0.6s 4.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .scene.active .audience-pill:nth-child(3) {
+        animation: riseIn 0.6s 5.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      .audience-pill strong {
+        display: block;
+        font-size: clamp(13px, 1.2vw, 19px);
+      }
+      .audience-pill span {
+        font-size: clamp(11px, 0.98vw, 15px);
+        color: var(--soft);
+      }
+
+      /* ========== CENA DEMO: PRINTS REAIS + SELOS DE SIMULAÇÃO ========== */
+      .demo-stage {
+        padding: 3% 4.5% !important;
+      }
+      .demo-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .demo-title {
+        font-size: clamp(18px, 2vw, 32px);
+        font-weight: 800;
+        color: var(--ink);
+      }
+      .sim-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        border-radius: 999px;
+        font-size: clamp(11px, 1.1vw, 17px);
+        font-weight: 800;
+        letter-spacing: 0.02em;
+      }
+      .sim-badge.sim {
+        background: #fef3c7;
+        color: #92400e;
+        border: 1.5px solid #f59e0b;
+      }
+      .sim-badge.tech {
+        background: var(--primary-50);
+        color: var(--primary);
+        border: 1.5px solid var(--primary-100);
+      }
+      .demo-frame {
+        flex: 1;
+        margin: 14px 0 10px;
+        border-radius: 20px;
+        border: 2px solid var(--border);
+        background: #ffffff;
+        overflow: hidden;
+        position: relative;
+        box-shadow: 0 16px 40px rgba(11, 28, 48, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .demo-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #f1f5f9;
+        animation: kenBurns 12s ease-in-out alternate infinite;
+      }
+      .demo-placeholder {
+        text-align: center;
+        padding: 40px;
+        color: var(--soft);
+      }
+      .demo-placeholder strong {
+        display: block;
+        font-size: clamp(18px, 2vw, 30px);
+        color: var(--ink);
+        margin-bottom: 10px;
+      }
+      .demo-caption {
+        font-size: clamp(13px, 1.25vw, 19px);
+        color: var(--soft);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      /* ========== CENA 8: EVIDÊNCIAS & ROADMAP ========== */
+      .metrics-grid {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: clamp(18px, 2.2vw, 34px);
+        margin: auto 0;
+      }
+
+      .kpi-stack {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: clamp(12px, 1.4vw, 22px);
+      }
+
+      .kpi-box {
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: 20px;
+        padding: clamp(16px, 1.8vw, 28px);
+        opacity: 0;
+      }
+
+      .scene.active .kpi-box:nth-child(1) {
+        animation: riseIn 0.6s 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .scene.active .kpi-box:nth-child(2) {
+        animation: riseIn 0.6s 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .scene.active .kpi-box:nth-child(3) {
+        grid-column: span 2;
+        animation: riseIn 0.6s 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      .kpi-num {
+        font-size: clamp(28px, 3.2vw, 52px);
+        font-weight: 800;
+        color: var(--primary);
+        line-height: 1;
+      }
+
+      .kpi-num.emerald {
+        color: var(--emerald-700);
+      }
+
+      .kpi-label {
+        font-size: clamp(12px, 1.15vw, 18px);
+        color: var(--soft);
+        margin-top: 8px;
+        line-height: 1.35;
+      }
+
+      .roadmap-card {
+        background: linear-gradient(145deg, #0b1c30, #003fa4);
+        color: #ffffff;
+        border-radius: 24px;
+        padding: clamp(20px, 2.4vw, 38px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        opacity: 0;
+        box-shadow: 0 18px 44px rgba(0, 63, 164, 0.25);
+      }
+
+      .scene.active .roadmap-card {
+        animation: riseIn 0.7s 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      .roadmap-tag {
+        display: inline-block;
+        align-self: flex-start;
+        background: rgba(16, 185, 129, 0.2);
+        color: #6ee7b7;
+        border: 1px solid rgba(110, 231, 183, 0.35);
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-size: clamp(11px, 1vw, 15px);
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+
+      .roadmap-card h3 {
+        font-size: clamp(20px, 2.2vw, 34px);
+        margin: 14px 0 10px;
+        line-height: 1.2;
+      }
+
+      .roadmap-list {
+        list-style: none;
+        display: grid;
+        gap: 10px;
+        font-size: clamp(12px, 1.15vw, 18px);
+        color: #dbeafe;
+      }
+
+      .roadmap-list li::before {
+        content: "✓ ";
+        color: #6ee7b7;
+        font-weight: 800;
+      }
+
+      /* ========== CENA 9: CRÉDITOS ========== */
+      .credits-center {
+        margin: auto;
+        text-align: center;
+        max-width: 86%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: clamp(14px, 1.8vw, 26px);
+      }
+
+      .credits-box {
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: 24px;
+        padding: clamp(20px, 2.4vw, 38px) clamp(26px, 3.2vw, 52px);
+        width: 100%;
+        box-shadow: 0 14px 36px rgba(11, 28, 48, 0.06);
+        opacity: 0;
+      }
+
+      .scene.active .credits-box {
+        animation: riseIn 0.7s 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      .credits-names {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 12px 30px;
+        margin-top: 14px;
+        font-size: clamp(15px, 1.5vw, 24px);
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      .credits-meta {
+        margin-top: 14px;
+        font-size: clamp(12px, 1.12vw, 17px);
+        color: var(--soft);
+        line-height: 1.5;
+      }
+
+      /* ========== CONTROLE / ESTÚDIO ========== */
+      .hud {
+        position: fixed;
+        bottom: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(11, 28, 48, 0.92);
+        color: #ffffff;
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 999px;
+        padding: 8px 14px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        z-index: 50;
+        transition: opacity 0.35s ease;
+        flex-wrap: wrap;
+        max-width: 96vw;
+      }
+
+      .hud.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .hud button {
+        border: 0;
+        background: rgba(255, 255, 255, 0.12);
+        color: #ffffff;
+        padding: 6px 11px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 12px;
+      }
+
+      .hud button.active {
+        background: var(--primary);
+      }
+
+      .hud button.play-btn {
+        background: var(--emerald);
+        color: #052e16;
+        font-weight: 800;
+      }
+
+      .hud button.setup-btn {
+        background: #f59e0b;
+        color: #1c1917;
+        font-weight: 700;
+      }
+
+      .hud .timer {
+        font-family: monospace;
+        font-size: 12px;
+        color: #93c5fd;
+        padding: 0 6px;
+      }
+
+      .setup-drawer {
+        position: fixed;
+        inset: 0;
+        background: rgba(8, 18, 33, 0.85);
+        backdrop-filter: blur(6px);
+        z-index: 60;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .setup-drawer.open {
+        display: flex;
+      }
+
+      .setup-card {
+        background: #ffffff;
+        color: var(--ink);
+        border-radius: 20px;
+        max-width: 880px;
+        width: 100%;
+        max-height: 90vh;
+        overflow-y: auto;
+        padding: 26px;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+      }
+
+      .setup-card h2 {
+        font-size: 20px;
+        margin-bottom: 6px;
+      }
+
+      .setup-card p.desc {
+        font-size: 13px;
+        color: var(--soft);
+        margin-bottom: 16px;
+      }
+
+      .setup-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+      }
+
+      .setup-box {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        background: #f8fafc;
+      }
+
+      .setup-box h3 {
+        font-size: 13px;
+        margin-bottom: 8px;
+        color: var(--primary);
+      }
+
+      .file-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12px;
+        margin-bottom: 6px;
+      }
+
+      .file-row input[type="file"] {
+        max-width: 195px;
+        font-size: 11px;
+      }
+
+      .setup-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 18px;
+      }
+
+      .setup-actions button {
+        border: 0;
+        border-radius: 10px;
+        padding: 10px 18px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .btn-secondary {
+        background: #e2e8f0;
+        color: var(--ink);
+      }
+
+      .btn-primary {
+        background: var(--primary);
+        color: #ffffff;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage-wrap" id="stage">
+      <div class="bg-grid"></div>
+
+      <!-- CENA 0: VÍDEO DO VEO (0:00–0:10 quando carregado) -->
+      <section class="scene scene-veo" data-scene="veo">
+        <video id="veoVideoEl" playsinline muted></video>
+        <div class="veo-caption">Vitalis Odonto · Do caos no papel à gestão clínica integrada</div>
+      </section>
+
+      <!-- CENA 1: PROBLEMA -->
+      <section class="scene active" data-scene="1">
+        <div>
+          <div class="badge-top">
+            <span class="badge-dot"></span>
+            O Desafio na Prática Clínica
+          </div>
+          <h1 class="headline">
+            Consultórios de 1 a 3 cadeiras ainda perdem tempo com
+            <span class="accent">dados fragmentados</span>
+          </h1>
+          <p class="subhead">
+            Papel, planilhas e arquivos soltos aumentam falhas operacionais e riscos de segurança no atendimento.
+          </p>
+        </div>
+
+        <div class="problem-grid">
+          <article class="problem-card warn">
+            <div class="problem-icon" style="background: var(--amber-50); color: var(--amber)">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4" />
+              </svg>
+            </div>
+            <h3>Conflito na Agenda</h3>
+            <p>Horários marcados em duplicidade na mesma cadeira ou dentista por falta de bloqueio automático.</p>
+            <span class="problem-pill pill-amber">Atrasos e encaixes perdidos</span>
+          </article>
+
+          <article class="problem-card warn">
+            <div class="problem-icon" style="background: var(--danger-50); color: var(--danger)">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+            </div>
+            <h3>Risco Clínico no Papel</h3>
+            <p>Alergias, hipertensão, diabetes e uso de anticoagulantes perdidos em fichas difíceis de consultar.</p>
+            <span class="problem-pill pill-danger">Falta de alerta imediato</span>
+          </article>
+
+          <article class="problem-card">
+            <div class="problem-icon" style="background: var(--primary-50); color: var(--primary)">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="3" width="20" height="14" rx="2" />
+                <path d="M8 21h8M12 17v4M7 9h4M7 13h10" />
+              </svg>
+            </div>
+            <h3>Retrabalho no Caixa</h3>
+            <p>Orçamento calculado à mão, radiografias em pastas separadas e parcelas relançadas do zero.</p>
+            <span class="problem-pill pill-amber">Divergência financeira</span>
+          </article>
+        </div>
+
+        <div class="footer-bar">
+          <span>Sistemas Multimídia · UNAMA</span>
+          <span>De processos isolados para um fluxo único</span>
+        </div>
+      </section>
+
+      <!-- CENA 3: ANIMAÇÃO DA PROPOSTA -->
+      <section class="scene" data-scene="3">
+        <div class="brand-hero">
+          <svg class="brand-logo-box" viewBox="0 0 64 64" fill="none">
+            <rect x="4" y="4" width="56" height="56" rx="16" fill="#0050cb" />
+            <path
+              d="M23.5 16.5C19.2 16.5 16.5 19.9 16.5 24.4C16.5 29.8 19.4 33.4 20.6 39.2C21.5 43.7 22.4 48.2 25.4 48.2C27.6 48.2 28.4 44.3 29.7 41.3C30.5 39.4 33.5 39.4 34.3 41.3C35.6 44.3 36.4 48.2 38.6 48.2C41.6 48.2 42.5 43.7 43.4 39.2C44.6 33.4 47.5 29.8 47.5 24.4C47.5 19.9 44.8 16.5 40.5 16.5C37.2 16.5 34.9 18.2 32 18.2C29.1 18.2 26.8 16.5 23.5 16.5Z"
+              fill="#ffffff"
+            />
+            <path
+              d="M23.5 28.5H27.4L29.6 24.3L33.2 33.1L35.7 28.5H40.5"
+              stroke="#0050cb"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <circle cx="47.5" cy="16.5" r="5" fill="#10b981" stroke="#ffffff" stroke-width="2" />
+          </svg>
+          <div>
+            <div class="badge-top">
+              <span class="badge-dot"></span>
+              Fluxo Contínuo em 1 Único Sistema
+            </div>
+            <h1 class="headline">
+              <span class="accent">Vitalis Odonto</span> — Jornada Clínica Integrada
+            </h1>
+          </div>
+        </div>
+
+        <div class="flow-stage">
+          <svg class="flow-svg-connector" viewBox="0 0 1200 10" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="flowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#0050cb" />
+                <stop offset="100%" stop-color="#10b981" />
+              </linearGradient>
+            </defs>
+            <line class="track" x1="0" y1="5" x2="1200" y2="5" />
+            <line class="progress" x1="0" y1="5" x2="1200" y2="5" />
+          </svg>
+
+          <div class="flow-nodes">
+            <div class="flow-node">
+              <div class="node-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" />
+                  <path d="M16 2v4M8 2v4M3 10h18" />
+                </svg>
+              </div>
+              <h4>1. Agenda</h4>
+              <p>Por dentista e cadeira sem conflitos</p>
+            </div>
+
+            <div class="flow-node">
+              <div class="node-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9 12h6M9 16h6M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <path d="M14 2v6h6" />
+                </svg>
+              </div>
+              <h4>2. Prontuário</h4>
+              <p>Anamnese com alertas críticos no topo</p>
+            </div>
+
+            <div class="flow-node">
+              <div class="node-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M8 4c-2.5 0-4 2-4 5 0 3 1.5 5 2 8 .5 2.2 1 4 2.5 4s1.8-2.5 3.5-2.5S14 21 15.5 21 17.5 19.2 18 17c.5-3 2-5 2-8 0-3-1.5-5-4-5-1.8 0-2.8 1-4 1s-2.2-1-4-1Z" />
+                </svg>
+              </div>
+              <h4>3. Odontograma</h4>
+              <p>FDI vetorial SVG por face dentária</p>
+            </div>
+
+            <div class="flow-node">
+              <div class="node-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M3 16l4-4 4 4 4-5 6 5" />
+                </svg>
+              </div>
+              <h4>4. Imagens</h4>
+              <p>Negatoscópio com zoom e contraste</p>
+            </div>
+
+            <div class="flow-node">
+              <div class="node-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                  <rect x="6" y="14" width="12" height="8" />
+                </svg>
+              </div>
+              <h4>5. Orçamento</h4>
+              <p>Comparativo A/B e impressão A4</p>
+            </div>
+
+            <div class="flow-node">
+              <div class="node-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 3v18h18" />
+                  <rect x="7" y="10" width="3" height="7" />
+                  <rect x="12" y="6" width="3" height="11" />
+                  <rect x="17" y="13" width="3" height="4" />
+                </svg>
+              </div>
+              <h4>6. Caixa & BI</h4>
+              <p>Parcelas em centavos e gráficos</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="audience-row">
+          <div class="audience-pill">
+            <span class="badge-dot" style="background: var(--primary)"></span>
+            <div>
+              <strong>Dentistas</strong>
+              <span>Segurança clínica com alertas visíveis e evolução ágil</span>
+            </div>
+          </div>
+          <div class="audience-pill">
+            <span class="badge-dot" style="background: var(--emerald)"></span>
+            <div>
+              <strong>Recepção & Gestores</strong>
+              <span>Agenda sem choques de cadeira e controle exato do caixa</span>
+            </div>
+          </div>
+          <div class="audience-pill">
+            <span class="badge-dot" style="background: var(--primary)"></span>
+            <div>
+              <strong>Pacientes</strong>
+              <span>Atendimento mais seguro e orçamentos claros em A4</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENA DEMO: PRINTS REAIS COM ZOOM SUAVE + SELOS -->
+      <section class="scene demo-stage" data-scene="demo">
+        <div class="demo-header">
+          <div class="demo-title" id="demoTitle">Demonstração do Protótipo — Vitalis Odonto</div>
+          <div class="sim-badge sim" id="demoBadge">SIMULAÇÃO: Modo DEMO em memória (sem backend)</div>
+        </div>
+
+        <div class="demo-frame" id="demoFrame">
+          <div class="demo-placeholder" id="demoPlaceholder">
+            <strong id="demoPlaceholderTitle">Print 1 — Troca de perfil RBAC & Agenda</strong>
+            <span>Clique em "Configurar Mídias" abaixo para carregar seus prints reais do sistema (localhost:5173) antes de gravar.</span>
+          </div>
+          <img id="demoImg" alt="Tela do Vitalis Odonto" style="display: none" />
+        </div>
+
+        <div class="demo-caption">
+          <span id="demoSubtitle">Perfis combináveis: Dentista, Recepcionista e Gestor</span>
+          <span id="demoStepLabel">Etapa 1 de 6 · Bloco 3 (1:12 – 2:43)</span>
+        </div>
+      </section>
+
+      <!-- CENA 8: EVIDÊNCIAS & MELHORIA PRIORIZADA -->
+      <section class="scene" data-scene="8">
+        <div>
+          <div class="badge-top">
+            <span class="badge-dot"></span>
+            Evidências e Próximos Passos
+          </div>
+          <h1 class="headline">
+            Base validada por <span class="accent">testes</span> e pronta para <span class="emerald">produção</span>
+          </h1>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="kpi-stack">
+            <div class="kpi-box">
+              <div class="kpi-num">170</div>
+              <div class="kpi-label">
+                Testes automatizados aprovados em <strong>39 suítes</strong> (regras clínicas, agenda, FDI, finanças e negatoscópio)
+              </div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-num emerald">0</div>
+              <div class="kpi-label">
+                Erros de arredondamento monetário: cálculo inteiro em <strong>centavos</strong> e sem exclusão destrutiva
+              </div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-num" style="font-size: clamp(18px, 1.9vw, 30px)">Indicadores do Teste Piloto</div>
+              <div class="kpi-label">
+                • Redução de sobreposição na agenda &nbsp;|&nbsp; • Tempo médio do odontograma ao orçamento &nbsp;|&nbsp; • Agilidade na consulta de exames
+              </div>
+            </div>
+          </div>
+
+          <div class="roadmap-card">
+            <div>
+              <span class="roadmap-tag">Melhoria Priorizada</span>
+              <h3>Backend Persistente em PostgreSQL + Row Level Security</h3>
+            </div>
+            <ul class="roadmap-list">
+              <li>Substituir o adaptador em memória por API persistente</li>
+              <li>Schema relacional + RLS já modelado em docs/sql/</li>
+              <li>Constraint GiST no banco impedindo conflitos concorrentes</li>
+              <li>Autenticação real e armazenamento em nuvem de exames</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bar">
+          <span>Vitalis Odonto · Evidências Técnicas</span>
+          <span>Qualidade verificada com Vitest, TypeScript e Vite</span>
+        </div>
+      </section>
+
+      <!-- CENA 9: CRÉDITOS -->
+      <section class="scene" data-scene="9">
+        <div class="credits-center">
+          <svg class="brand-logo-box" viewBox="0 0 64 64" fill="none">
+            <rect x="4" y="4" width="56" height="56" rx="16" fill="#0050cb" />
+            <path
+              d="M23.5 16.5C19.2 16.5 16.5 19.9 16.5 24.4C16.5 29.8 19.4 33.4 20.6 39.2C21.5 43.7 22.4 48.2 25.4 48.2C27.6 48.2 28.4 44.3 29.7 41.3C30.5 39.4 33.5 39.4 34.3 41.3C35.6 44.3 36.4 48.2 38.6 48.2C41.6 48.2 42.5 43.7 43.4 39.2C44.6 33.4 47.5 29.8 47.5 24.4C47.5 19.9 44.8 16.5 40.5 16.5C37.2 16.5 34.9 18.2 32 18.2C29.1 18.2 26.8 16.5 23.5 16.5Z"
+              fill="#ffffff"
+            />
+            <path
+              d="M23.5 28.5H27.4L29.6 24.3L33.2 33.1L35.7 28.5H40.5"
+              stroke="#0050cb"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <circle cx="47.5" cy="16.5" r="5" fill="#10b981" stroke="#ffffff" stroke-width="2" />
+          </svg>
+
+          <h1 class="headline" style="margin-top: 0">
+            <span class="accent">Vitalis Odonto</span>
+          </h1>
+          <p class="subhead" style="margin-top: 0">
+            Segurança clínica para o paciente. Previsibilidade para a clínica.
+          </p>
+
+          <div class="credits-box">
+            <div style="font-size: clamp(12px, 1.1vw, 17px); font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em;">
+              Equipe Responsável
+            </div>
+            <div class="credits-names">
+              <span>Bernardo Neto da Silva Santos</span>
+              <span>Bruno Rafael Nery Ferreira</span>
+              <span>João Oberlim Lira Martins</span>
+            </div>
+            <div class="credits-meta">
+              <strong>Disciplina:</strong> Sistemas Multimídia — Prof. Rodrigo Medeiros Costa (UNAMA)<br />
+              <strong>Produção:</strong> Narração sintetizada por IA (Microsoft Clipchamp — Voz Thalita) · Vídeo/Animação com Google Veo e HTML/SVG<br />
+              Explore o código-fonte, a documentação e o protótipo completo no repositório GitHub.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Barra de controle -->
+    <div class="hud" id="hud">
+      <button type="button" class="setup-btn" id="openSetupBtn">⚙ Configurar Mídias</button>
+      <button type="button" class="play-btn" id="playAllBtn">▶ Rodar Pitch Completo (3:50)</button>
+      <button type="button" id="stopBtn" style="display: none">■ Parar</button>
+      <button type="button" data-go="1" class="active">1: Problema</button>
+      <button type="button" data-go="3">2: Fluxo</button>
+      <button type="button" data-go="demo">Demo</button>
+      <button type="button" data-go="8">3: Evidências</button>
+      <button type="button" data-go="9">4: Créditos</button>
+      <span class="timer" id="timerLabel">00:00 / 03:50</span>
+      <button type="button" id="toggleHud">Ocultar (H)</button>
+    </div>
+
+    <!-- Drawer de configuração de mídias locais -->
+    <div class="setup-drawer" id="setupDrawer">
+      <div class="setup-card">
+        <h2>Configurar Mídias Locais (Veo + Prints do Sistema + Áudios da Thalita)</h2>
+        <p class="desc">
+          Carregue os arquivos do seu computador (nada sai da sua máquina). Quando você clicar em
+          <strong>Rodar Pitch Completo (3:50)</strong>, esta barra fecha sozinha, os áudios tocam em ordem e todas as
+          cenas avançam automaticamente nos segundos exatos para você gravar em 1 único take.
+        </p>
+
+        <div class="setup-grid">
+          <div class="setup-box">
+            <h3>1. Vídeo Veo (10s iniciais) + Áudio da Narração</h3>
+            <div class="file-row">
+              <span>Vídeo Veo (10s - Bloco 1):</span>
+              <input type="file" accept="video/*" id="fileVeo" />
+            </div>
+            <div class="file-row" style="margin-top: 10px; border-top: 1px dashed #cbd5e1; padding-top: 8px;">
+              <span><strong>Opção A:</strong> Áudio único completo (todos juntos):</span>
+              <input type="file" accept="audio/*" id="fileFullAudio" />
+            </div>
+            <div class="file-row">
+              <span>Pausa entre blocos no seu áudio único:</span>
+              <select id="gapSelect" style="font-size: 12px; padding: 3px 6px; border-radius: 6px; border: 1px solid #cbd5e1;">
+                <option value="0">Sem pausa (3:42)</option>
+                <option value="0.5" selected>Pausa curta ~0,5s (3:44)</option>
+                <option value="1">Pausa de 1s (3:46)</option>
+              </select>
+            </div>
+            <div class="file-row" style="margin-top: 8px; border-top: 1px dashed #cbd5e1; padding-top: 8px;">
+              <span><strong>Opção B:</strong> Selecionar os 5 áudios de uma vez:</span>
+              <input type="file" accept="audio/*" multiple id="fileMultiAudio" />
+            </div>
+            <div id="audioStatus" style="font-size: 11px; color: #0050cb; margin-top: 6px;"></div>
+          </div>
+
+          <div class="setup-box">
+            <h3>2. Prints Reais do Vitalis Odonto (Bloco 3 = 1:31)</h3>
+            <div class="file-row">
+              <span>Print 1 (14s) — Perfis RBAC / Acesso:</span>
+              <input type="file" accept="image/*" id="fileShot1" />
+            </div>
+            <div class="file-row">
+              <span>Print 2 (14s) — Agenda + WhatsApp:</span>
+              <input type="file" accept="image/*" id="fileShot2" />
+            </div>
+            <div class="file-row">
+              <span>Print 3 (14s) — Alertas Críticos:</span>
+              <input type="file" accept="image/*" id="fileShot3" />
+            </div>
+            <div class="file-row">
+              <span>Print 4 (14s) — Odontograma FDI:</span>
+              <input type="file" accept="image/*" id="fileShot4" />
+            </div>
+            <div class="file-row">
+              <span>Print 5 (23s) — Exames & Negatoscópio:</span>
+              <input type="file" accept="image/*" id="fileShot5" />
+            </div>
+            <div class="file-row">
+              <span>Print 6 (12s) — Orçamento A4 / BI:</span>
+              <input type="file" accept="image/*" id="fileShot6" />
+            </div>
+          </div>
+        </div>
+
+        <div class="setup-actions">
+          <button type="button" class="btn-secondary" id="closeSetupBtn">Fechar</button>
+          <button type="button" class="btn-primary" id="saveAndPlayBtn">Salvar e Rodar Pitch Completo</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const scenes = Array.from(document.querySelectorAll(".scene"));
+      const buttons = Array.from(document.querySelectorAll(".hud button[data-go]"));
+      const hud = document.getElementById("hud");
+      const toggleHud = document.getElementById("toggleHud");
+      const openSetupBtn = document.getElementById("openSetupBtn");
+      const closeSetupBtn = document.getElementById("closeSetupBtn");
+      const saveAndPlayBtn = document.getElementById("saveAndPlayBtn");
+      const setupDrawer = document.getElementById("setupDrawer");
+      const playAllBtn = document.getElementById("playAllBtn");
+      const stopBtn = document.getElementById("stopBtn");
+      const timerLabel = document.getElementById("timerLabel");
+      const veoVideoEl = document.getElementById("veoVideoEl");
+
+      const demoImg = document.getElementById("demoImg");
+      const demoPlaceholder = document.getElementById("demoPlaceholder");
+      const demoPlaceholderTitle = document.getElementById("demoPlaceholderTitle");
+      const demoTitle = document.getElementById("demoTitle");
+      const demoBadge = document.getElementById("demoBadge");
+      const demoSubtitle = document.getElementById("demoSubtitle");
+      const demoStepLabel = document.getElementById("demoStepLabel");
+
+      const DEMO_STEPS = [
+        {
+          duration: 14,
+          title: "Controle de Acesso (RBAC) e Perfis Demo",
+          badge: "SIMULAÇÃO: Modo DEMO em memória (sem backend)",
+          badgeType: "sim",
+          subtitle: "Troca rápida entre Dentista, Recepcionista e Gestor com validação de permissões",
+          label: "Etapa 1 de 6 · 1:12 – 1:26",
+        },
+        {
+          duration: 14,
+          title: "Agenda Inteligente por Dentista e Cadeira",
+          badge: "SIMULAÇÃO: Link manual wa.me (sem API WhatsApp)",
+          badgeType: "sim",
+          subtitle: "Prevenção de sobreposição, higienização (turnover) e confirmação segura sem dados clínicos",
+          label: "Etapa 2 de 6 · 1:26 – 1:40",
+        },
+        {
+          duration: 14,
+          title: "Prontuário & Barra Fixa de Alertas Críticos",
+          badge: "Segurança Clínica: Derivada da Anamnese",
+          badgeType: "tech",
+          subtitle: "Alergias, hipertensão, diabetes, anticoagulantes e gestação visíveis no topo de toda tela clínica",
+          label: "Etapa 3 de 6 · 1:40 – 1:54",
+        },
+        {
+          duration: 14,
+          title: "Odontograma Interativo FDI (SVG Vetorial)",
+          badge: "Multimídia: Gráficos Vetoriais Interativos (SVG)",
+          badgeType: "tech",
+          subtitle: "Dentição permanente/decídua, seleção por face (V, L/P, M, D, O/I) e envio direto ao plano",
+          label: "Etapa 4 de 6 · 1:54 – 2:08",
+        },
+        {
+          duration: 23,
+          title: "Exames & Imagens Clínicas — Negatoscópio Interativo",
+          badge: "Multimídia: Manipulação de Imagem Digital em Tempo Real",
+          badgeType: "tech",
+          subtitle: "Zoom, rotação 90°, ajuste de brilho/contraste e inversão de tons para radiografias",
+          label: "Etapa 5 de 6 · 2:08 – 2:31",
+        },
+        {
+          duration: 12,
+          title: "Orçamento A4 & Painel Financeiro BI",
+          badge: "Multimídia: DataViz (Recharts) + Impressão A4",
+          badgeType: "tech",
+          subtitle: "Parcelas exatas em centavos, impressão limpa A4 e gráficos interativos de fluxo de caixa",
+          label: "Etapa 6 de 6 · 2:31 – 2:43",
+        },
+      ];
+
+      const state = {
+        veoUrl: null,
+        fullAudioUrl: null,
+        audios: [null, null, null, null, null],
+        shots: [null, null, null, null, null, null],
+        activeAudioEls: [],
+        timers: [],
+        tickInterval: null,
+        playing: false,
+      };
+
+      const audioStatus = document.getElementById("audioStatus");
+      const gapSelect = document.getElementById("gapSelect");
+
+      function bindFileUrl(inputId, setter) {
+        const el = document.getElementById(inputId);
+        el.addEventListener("change", () => {
+          const file = el.files?.[0];
+          if (file) setter(URL.createObjectURL(file));
+        });
+      }
+
+      bindFileUrl("fileVeo", (url) => (state.veoUrl = url));
+      bindFileUrl("fileFullAudio", (url) => {
+        state.fullAudioUrl = url;
+        state.audios = [null, null, null, null, null];
+        audioStatus.textContent = "Áudio único completo carregado!";
+      });
+
+      document.getElementById("fileMultiAudio").addEventListener("change", (e) => {
+        const files = Array.from(e.target.files || []).sort((a, b) =>
+          a.name.localeCompare(b.name, undefined, { numeric: true }),
+        );
+        if (files.length === 0) return;
+        state.fullAudioUrl = null;
+        state.audios = [0, 1, 2, 3, 4].map((i) => (files[i] ? URL.createObjectURL(files[i]) : null));
+        audioStatus.textContent = `${Math.min(5, files.length)} áudio(s) carregados em ordem: ${files
+          .slice(0, 5)
+          .map((f) => f.name)
+          .join(", ")}`;
+      });
+
+      [1, 2, 3, 4, 5, 6].forEach((n) => bindFileUrl(`fileShot${n}`, (url) => (state.shots[n - 1] = url)));
+
+      function showScene(sceneId) {
+        scenes.forEach((s) => {
+          s.classList.remove("active");
+          if (s.dataset.scene === String(sceneId)) {
+            void s.offsetWidth;
+            s.classList.add("active");
+          }
+        });
+        buttons.forEach((b) => {
+          b.classList.toggle("active", b.dataset.go === String(sceneId));
+        });
+      }
+
+      function renderDemoStep(idx) {
+        const step = DEMO_STEPS[idx];
+        showScene("demo");
+        demoTitle.textContent = step.title;
+        demoBadge.textContent = step.badge;
+        demoBadge.className = `sim-badge ${step.badgeType}`;
+        demoSubtitle.textContent = step.subtitle;
+        demoStepLabel.textContent = step.label;
+        demoPlaceholderTitle.textContent = step.title;
+
+        const shotUrl = state.shots[idx];
+        if (shotUrl) {
+          demoImg.src = shotUrl;
+          demoImg.style.display = "block";
+          demoPlaceholder.style.display = "none";
+        } else {
+          demoImg.style.display = "none";
+          demoPlaceholder.style.display = "block";
+        }
+      }
+
+      function formatSec(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, "0");
+        const s = String(Math.floor(sec % 60)).padStart(2, "0");
+        return `${m}:${s}`;
+      }
+
+      function stopTimeline() {
+        state.playing = false;
+        state.timers.forEach((t) => clearTimeout(t));
+        state.timers = [];
+        if (state.tickInterval) clearInterval(state.tickInterval);
+        state.tickInterval = null;
+        state.activeAudioEls.forEach((a) => {
+          a.pause();
+          a.currentTime = 0;
+        });
+        state.activeAudioEls = [];
+        veoVideoEl.pause();
+        playAllBtn.style.display = "inline-block";
+        stopBtn.style.display = "none";
+        hud.classList.remove("hidden");
+        timerLabel.textContent = "00:00 / 03:50";
+      }
+
+      function schedule(sec, fn) {
+        state.timers.push(setTimeout(fn, sec * 1000));
+      }
+
+      function playAudioAt(sec, index) {
+        schedule(sec, () => {
+          const url = state.audios[index];
+          if (!url) return;
+          const audio = new Audio(url);
+          state.activeAudioEls.push(audio);
+          audio.play().catch(() => {});
+        });
+      }
+
+      function startFullPitch() {
+        stopTimeline();
+        state.playing = true;
+        playAllBtn.style.display = "none";
+        stopBtn.style.display = "inline-block";
+        hud.classList.add("hidden");
+
+        const gap = state.fullAudioUrl ? Number(gapSelect.value || 0.5) : 1;
+        const t1 = 0;
+        const t2 = 40 + gap;
+        const t3 = t2 + 30 + gap;
+        const t4 = t3 + 91 + gap;
+        const t5 = t4 + 46 + gap;
+        const totalDur = t5 + 15 + 4;
+
+        const startAt = Date.now();
+        state.tickInterval = setInterval(() => {
+          const elapsed = Math.min(totalDur, (Date.now() - startAt) / 1000);
+          timerLabel.textContent = `${formatSec(elapsed)} / ${formatSec(totalDur)}`;
+        }, 250);
+
+        if (state.fullAudioUrl) {
+          const fullAudio = new Audio(state.fullAudioUrl);
+          state.activeAudioEls.push(fullAudio);
+          fullAudio.play().catch(() => {});
+        } else {
+          playAudioAt(t1, 0);
+          playAudioAt(t2, 1);
+          playAudioAt(t3, 2);
+          playAudioAt(t4, 3);
+          playAudioAt(t5, 4);
+        }
+
+        // Bloco 1 (40s: Veo 10s se carregado + Problema 30s, ou Problema 40s)
+        if (state.veoUrl) {
+          veoVideoEl.src = state.veoUrl;
+          veoVideoEl.currentTime = 0;
+          showScene("veo");
+          veoVideoEl.play().catch(() => {});
+          schedule(10, () => {
+            veoVideoEl.pause();
+            showScene("1");
+          });
+        } else {
+          showScene("1");
+        }
+
+        // Bloco 2 (30s: Fluxo Vitalis Odonto)
+        schedule(t2, () => showScene("3"));
+
+        // Bloco 3 (1:31 = 91s em 6 etapas)
+        let cursor = t3;
+        DEMO_STEPS.forEach((step, idx) => {
+          const at = cursor;
+          schedule(at, () => renderDemoStep(idx));
+          cursor += step.duration;
+        });
+
+        // Bloco 4 (46s: Evidências & RLS)
+        schedule(t4, () => showScene("8"));
+
+        // Bloco 5 (15s + 4s finais: Créditos)
+        schedule(t5, () => showScene("9"));
+
+        schedule(totalDur, () => {
+          stopTimeline();
+        });
+      }
+
+      buttons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          stopTimeline();
+          if (btn.dataset.go === "demo") {
+            renderDemoStep(0);
+          } else {
+            showScene(btn.dataset.go);
+          }
+        });
+      });
+
+      toggleHud.addEventListener("click", () => hud.classList.toggle("hidden"));
+      openSetupBtn.addEventListener("click", () => setupDrawer.classList.add("open"));
+      closeSetupBtn.addEventListener("click", () => setupDrawer.classList.remove("open"));
+      saveAndPlayBtn.addEventListener("click", () => {
+        setupDrawer.classList.remove("open");
+        startFullPitch();
+      });
+      playAllBtn.addEventListener("click", startFullPitch);
+      stopBtn.addEventListener("click", stopTimeline);
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "1") { stopTimeline(); showScene("1"); }
+        if (e.key === "2") { stopTimeline(); showScene("3"); }
+        if (e.key === "3") { stopTimeline(); showScene("8"); }
+        if (e.key === "4") { stopTimeline(); showScene("9"); }
+        if (e.key.toLowerCase() === "h") hud.classList.toggle("hidden");
+        if (e.key === "Escape" && state.playing) stopTimeline();
+      });
+    </script>
+  </body>
+</html>
